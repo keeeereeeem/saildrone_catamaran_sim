@@ -108,8 +108,8 @@ def persistent_lru(maxsize):
 # ----------------------------------------------------------------------------
 KT2MS = 0.514444
 RHO_AIR = 1.225      # kg/m³
-RHO_WATER = 1025.0   # kg/m³ (deniz suyu)
-NU_WATER = 1.19e-6   # m²/s, kinematik viskozite (15 °C deniz suyu)
+RHO_WATER = 1000.0   # kg/m³ (tatlı su: testler gölde yapılacak)
+NU_WATER = 1.14e-6   # m²/s, kinematik viskozite (15 °C tatlı su, ITTC 7.5-02-01-03)
 G = 9.81
 WIND_FROM_DEG = 0.0  # Rüzgar KUZEYDEN eser (0°)
 # [J13] ψ: rüzgarın ESTİĞİ yön (pupa'da cos(ψ−θ̄)=1). Kuzeyden esen rüzgar güneye eser:
@@ -128,14 +128,16 @@ COL_YH = "#566573"         # gövde yanal kuvveti — GRİ
 
 @dataclass(frozen=True)
 class Params:
-    # --- Prototip donanımı (proje protokolü) ---
-    L: float = 1.80            # m, boy (≈ su hattı boyu kabul)
-    mass: float = 25.0         # kg → deplasman → su çekimi, ıslak alan, doğrultucu moment
-    hull_sep: float = 0.80     # m, gövde eksenleri arası
+    # --- Prototip donanımı: mevcut platformun CAD'i (Sail_Boat_Katamaran_red_v2.STEP) ---
+    # Gövde: 45° V tabanlı, kaide → güverte 200 mm, kesit yarı genişliği 170 mm; pruva planda R≈445 mm yay
+    # (ilk 350 mm), kıçta düz ayna. Su çekimi T'de V kesitin su hattı genişliği = 2T.
+    L: float = 1.10            # m, gövde boyu (CAD: pruva ucu → ayna 1.10 m; flanşla 1.13 m) ≈ su hattı boyu
+    mass: float = 25.0         # kg — VARSAYIM: platform henüz tartılmadı → su çekimi, ıslak alan, doğrultucu moment
+    hull_sep: float = 0.58     # m, gövde eksenleri arası (CAD)
     zeta_deg: float = 45.0     # [J13] Eq.(12) close-hauled açısı
     # --- VARSAYIMLAR (makalelerde yok) ---
-    hull_B: float = 0.18       # m, tek gövde su hattı genişliği
-    Cb: float = 0.45           # blok katsayısı
+    hull_B: float = 0.22       # m, tek gövde su hattı genişliği (CAD V kesiti, 25 kg'da T≈108 mm → 2T≈0.22 m)
+    Cb: float = 0.48           # blok katsayısı (CAD geometrisinden: 25 kg'da ∇/(L·B·T) ≈ 0.48)
     form_k: float = 0.20       # form faktörü (1+k)
     C_R: float = 0.004         # artık (dalga) direnç katsayısı — sabit kabul
     A_wing: float = 0.59       # m², sert kanat alanı (0.45 m kord × 1.3 m)
@@ -146,8 +148,8 @@ class Params:
     CN_plate: float = 1.25     # sonlu düz levha normal kuvvet katsayısı (α=90°)
     CLa_hull: float = 1.5      # 1/rad, gövde yanal kaldırma eğimi (düşük AR)
     AR_hull: float = 0.5       # gövde efektif açıklık oranı (indüklenmiş direnç)
-    A_rud: float = 0.02        # m², merkezi dümen alanı
-    AR_rud: float = 2.0        # dümen açıklık oranı
+    A_rud: float = 0.027       # m², merkezi dümen alanı (CAD pala 220×130 mm, ~210 mm'si su altında)
+    AR_rud: float = 1.6        # dümen açıklık oranı (CAD: 0.21 m açıklık / 0.13 m kord)
     rud_stall: float = 20.0    # °, dümen tutunma kaybı
     x_mast: float = 0.12       # m, direk konumu (merkezin önü +)
     x_CLR: float = 0.00        # m, gövdelerin yanal direnç merkezi (merkezin önü +)
@@ -576,6 +578,13 @@ def _state(V, heading, tws_kt, delta_r, trim_auto, trim_manual, sail_type, p, la
 def solve_equilibrium(heading, tws_kt, delta_r, trim_auto, trim_manual, sail_type, p, V0=None):
     """İleri denge X(V)=0 kökü. Birden çok kök olabilir (düşük hızda yana sürüklenme dalı);
     yüksek hızdan aşağı süreklilikle taranır ve en yüksek hızlı KARARLI kök (dX/dV<0) seçilir."""
+    # Tam pupa (TWA = 180°) tekil noktadır: bumbanın hangi tarafta olduğu tanımsız, Newton'un sayısal türevi yelkeni
+    # kontra değiştirip yakınsamayı bozabiliyor (1.10 m teknede 179.99°–180.01° arasında V = 0 çıkıyordu, 179.95°'de
+    # 3.2 kt). Denge 0.1° yakın pruvada çözülür (hız 179°–179.95° arasında 0.001 kt bile değişmiyor); rota açısı
+    # aşağıda gerçek pruvaya göre yazılır.
+    heading_in = heading
+    if abs(wrap180(heading - WIND_FROM_DEG)) > 180.0 - 0.1:
+        heading = WIND_FROM_DEG + 180.0 - 0.1
     args = (heading, tws_kt, delta_r, trim_auto, trim_manual, sail_type, p)
     tws = tws_kt * KT2MS
 
@@ -638,7 +647,7 @@ def solve_equilibrium(heading, tws_kt, delta_r, trim_auto, trim_manual, sail_typ
     res["lam"] = math.degrees(res["lam"]) if moving else None          # durmuş teknede drift tanımsız
     res["r"] = math.degrees(res["r"]) if moving else 0.0               # °/s
     res["radius"] = (V / abs(math.radians(res["r"]))) if moving and abs(res["r"]) > 1e-4 else math.inf
-    res["course"] = heading + (res["lam"] or 0.0)
+    res["course"] = heading_in + (res["lam"] or 0.0)
     res["Fr"] = res["V"] / math.sqrt(G * p.L)
     res["HM"] = abs(res["Fy"]) * p.h_CE
     res["RM"] = p.righting_moment

@@ -3,7 +3,7 @@
 // İşlem sırası Python/NumPy ile aynı tutuldu (np.sum'ın ikili toplaması dahil); eşitlik
 // tests/test_physics.py içinde Python ile karşılaştırılarak sınanır.
 const SIM = (() => {
-  const KT2MS = 0.514444, RHO_AIR = 1.225, RHO_WATER = 1025.0, NU_WATER = 1.19e-6;
+  const KT2MS = 0.514444, RHO_AIR = 1.225, RHO_WATER = 1000.0, NU_WATER = 1.14e-6;   // tatlı su (app.py ile aynı)
   const WIND_FROM_DEG = 0.0, PSI_WIND_TOWARD_DEG = 180.0;
   const D2R = Math.PI / 180.0, R2D = 180.0 / Math.PI;
   const REV_A = [0, 5, 10, 15, 20, 25, 90];                         // ters akış ΔCD (Sheldahl & Klimas 1981, Tablo 2)

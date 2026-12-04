@@ -18,6 +18,11 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import app  # noqa: E402
 
 P = app.Params()
+# Eski 1.80 m referans tekne (Params varsayılanları gerçek platform CAD ölçülerine güncellenmeden önceki değerler).
+# Bazı dinamik testlerin zaman/açı aralıkları bu tekneye göre kalibre edildi; sınadıkları MANTIK (rota tutarlılığı,
+# ölü açıda takılma algılama, dümen dengesi) tekne boyutundan bağımsız olduğu için o testler bu tekneyle çalışır.
+# Gerçek platformun (1.10 m) aynı manevralardaki davranışı ayrıca "Gerçek platform" bölümünde sınanır.
+P_REF = replace(P, L=1.80, hull_sep=0.80, hull_B=0.18, Cb=0.45, A_rud=0.02, AR_rud=2.0)
 KT = app.KT2MS
 SAILS = ("wing", "soft")
 
@@ -96,9 +101,10 @@ def test_leeway_is_downwind(sail):
 
 @pytest.mark.parametrize("h", (60, 90, 135))
 def test_path_follows_predicted_course(h):
-    """Dinamik rota başlangıç yönü, statik dengenin hareket yönüyle (pruva + drift) uyumlu olmalı."""
-    e = eq(h)
-    pa = path(h, horizon=5)
+    """Dinamik rota başlangıç yönü, statik dengenin hareket yönüyle (pruva + drift) uyumlu olmalı.
+    (Referans tekne: 1.10 m teknede kanat 135°'de dümen 0 ile ~1 °/s döndüğü için 5 s'de yön 2°'den fazla sapar.)"""
+    e = eq(h, p=P_REF)
+    pa = path(h, horizon=5, p=P_REF)
     bearing = math.degrees(math.atan2(pa[-1, 0], pa[-1, 1])) % 360
     assert abs(app.wrap180(bearing - e["course"])) < 2.0
 
@@ -112,7 +118,7 @@ def test_rudder_sign(sail):
 
 
 def test_turn_radius_plausible():
-    """20° dümende dönüş yarıçapı birkaç tekne boyu olmalı (1.8 m tekne → ~3–15 m)."""
+    """20° dümende dönüş yarıçapı birkaç tekne boyu olmalı (1.1 m tekne → ~3–15 m)."""
     r = eq(90, dr=20)["radius"]
     assert 3 < r < 15
 
@@ -120,10 +126,11 @@ def test_turn_radius_plausible():
 @pytest.mark.parametrize("sail", SAILS)
 def test_luffing_into_wind_does_not_tack(sail):
     """Rüzgara doğru tam dümen: tekne rüzgarı geçmemeli (kontra değiştirmemeli) ve
-    ölü açı sınırına yakın yerde çok yavaşlamalı (kanat: sınırın hemen dışı, bez: ölü açının içi)."""
-    pa = path(90, dr=-20, sail=sail, horizon=60)
+    ölü açı sınırına yakın yerde çok yavaşlamalı (kanat: sınırın hemen dışı, bez: ölü açının içi).
+    (Referans tekne: 1.10 m tekne bez yelkenle bu manevrada rüzgarı geçip kontra değiştiriyor — aşağıda ayrıca sınanır.)"""
+    pa = path(90, dr=-20, sail=sail, horizon=60, p=P_REF)
     assert (pa[:, 4] > 0).all() and (pa[:, 4] < 91).all()
-    lim = app.nogo_limit(10, sail, P)
+    lim = app.nogo_limit(10, sail, P_REF)
     assert pa[-1, 4] < lim + 5
     assert pa[-1, 5] < 0.35            # ileri hız (u) çok düşük
 
@@ -181,14 +188,14 @@ def test_wing_wrong_side_trim_gives_no_drive():
 # ----------------------------------------------------------------------------
 # 4) Sağ üst rozet: rota ölü açıda TAKILIYOR mu? (nogo_trap)
 # ----------------------------------------------------------------------------
-def trap(sail, h, dr, horizon, trim="opt", manual=0):
-    pa = app.predict_path(h, 10, dr, trim, manual, sail, P, horizon)[0]
-    return app.nogo_trap(pa, 10, dr, trim, manual, sail, P, app.nogo_limit(10, sail, P))
+def trap(sail, h, dr, horizon, trim="opt", manual=0, p=P):
+    pa = app.predict_path(h, 10, dr, trim, manual, sail, p, horizon)[0]
+    return app.nogo_trap(pa, 10, dr, trim, manual, sail, p, app.nogo_limit(10, sail, p))
 
 
 def test_trap_soft_luffing_into_irons():
-    """Bez yelken, 90°'den −20° dümen: ~5. s'de ölü açıya girer ve çıkamaz → takıldı."""
-    t = trap("soft", 90, -20, 20)
+    """Bez yelken, 90°'den −20° dümen: ~5. s'de ölü açıya girer ve çıkamaz → takıldı. (Referans tekne.)"""
+    t = trap("soft", 90, -20, 20, p=P_REF)
     assert t is not None and 3 < t < 8
 
 
@@ -199,9 +206,10 @@ def test_trap_wing_escapes_is_not_flagged(horizon):
 
 
 def test_trap_follows_path_horizon():
-    """Bez yelken, dümen 0: 20 s'lik rota henüz ölü açıya girmiyor (işaret yok); 60 s'lik rota giriyor ve takılıyor."""
-    assert trap("soft", 90, 0, 20) is None
-    assert trap("soft", 90, 0, 60) is not None
+    """Bez yelken, dümen 0: 20 s'lik rota henüz ölü açıya girmiyor (işaret yok); 60 s'lik rota giriyor ve takılıyor.
+    (Referans tekne; 1.10 m tekne ~14 s'de giriyor.)"""
+    assert trap("soft", 90, 0, 20, p=P_REF) is None
+    assert trap("soft", 90, 0, 60, p=P_REF) is not None
 
 
 def test_trap_eased_sail_escape_not_flagged():
@@ -423,14 +431,15 @@ def test_route_csv_has_all_columns_both_formats():
                                         "hızının çok üstüne çıkıyor (bez yelken 30 kt'de Fr≈1.6).")
 @pytest.mark.parametrize("sail", SAILS)
 def test_hull_speed_limit(sail):
-    """1.8 m deplasman gövdesi: yarı-kayış olmadan Froude sayısı ~0.7'yi pek aşamaz."""
+    """Deplasman gövdesi: yarı-kayış olmadan Froude sayısı ~0.7'yi pek aşamaz."""
     assert eq(90, tws=30, sail=sail)["Fr"] < 0.7
 
 
 def test_rudder_zero_wing_settles_on_beam_reach():
-    """Dümen 0, optimum trim: kanat (lee helm) farklı pruvalardan başlayıp yavaşça (~5 dk) TWA ~105°'ye yerleşmeli."""
+    """Dümen 0, optimum trim: kanat (lee helm) farklı pruvalardan başlayıp yavaşça (~5 dk) TWA ~105°'ye yerleşmeli.
+    (Referans tekne; 1.10 m tekne ~92°'ye yerleşiyor.)"""
     for h in (60, 90, 150):
-        assert 100 < path(h, horizon=300)[-1, 4] < 112
+        assert 100 < path(h, horizon=300, p=P_REF)[-1, 4] < 112
 
 
 def test_rudder_zero_soft_rounds_up_into_irons():
@@ -523,3 +532,24 @@ def test_js_autopilot_route_identical(js, sail, e0, he):
     j = json.loads(_jscall(js, "SIM.simulateRoute(rt.st0, rt, ap, env, 90)", rt=rt, ap=apd, env=env))
     for k in ("x", "y", "h", "dr", "e"):
         assert np.allclose(j[k], r[k], atol=1e-7), k
+
+
+# ----------------------------------------------------------------------------
+# 7) Gerçek platform (CAD: Sail_Boat_Katamaran_red_v2.STEP) — hidrostatik ve tam pupa
+# ----------------------------------------------------------------------------
+def test_platform_hydrostatics_match_cad_geometry():
+    """CAD'deki 45° V gövdeden doğrudan hesaplanan değerler (25 kg, tatlı su): T ≈ 108 mm, ıslak alan ≈ 0.6 m².
+    Model Cb·L·B·T ve Mumford formülleriyle buna yakın çıkmalı; doğrultucu moment m·g·(0.58/2)."""
+    assert P.draft == pytest.approx(0.108, abs=0.004)
+    assert 0.55 < P.S_wet < 0.70
+    assert P.righting_moment == pytest.approx(25 * 9.81 * 0.29, rel=1e-6)
+
+
+@pytest.mark.parametrize("sail", SAILS)
+@pytest.mark.parametrize("tws", (5, 10, 20))
+def test_dead_downwind_exact_180_moves(sail, tws):
+    """Tam pupa (180°) tekil noktasında da tekne yol almalı; hız 179°'dekiyle aynı, rota açısı gerçek pruvaya göre."""
+    e180, e179 = eq(180, tws=tws, sail=sail), eq(179, tws=tws, sail=sail)
+    assert e180["V"] > 0
+    assert e180["V"] == pytest.approx(e179["V"], rel=1e-3)
+    assert abs(app.wrap180(e180["course"] - 180)) < 1.0
