@@ -72,6 +72,7 @@ PWM uçları (550 ve 2350 µs) servo gelince ölçülüp düzeltilecek.
 
 ## 5. Dümen servosu uyarısı
 
+Teknedeki dümeni bir disk ve rotilli çubuk sürüyor (bkz. `mevcut_donanim.md`); takılı servonun modeli bilinmiyor.
 CAD'de MG996R var; pala tümüyle milin arkasında (dengesiz) [Ö, Kişi 2]. MG996R durma torku 6 V'ta 11 kg·cm [S/A].
 Mil torku, simülasyondaki dümen katsayılarıyla, bağlantı 1:1 ve basınç merkezi kordun %25'inde (35°'de %40'ında) alınarak [V]:
 
