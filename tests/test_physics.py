@@ -22,7 +22,10 @@ P = app.Params()
 # Bazı dinamik testlerin zaman/açı aralıkları bu tekneye göre kalibre edildi; sınadıkları MANTIK (rota tutarlılığı,
 # ölü açıda takılma algılama, dümen dengesi) tekne boyutundan bağımsız olduğu için o testler bu tekneyle çalışır.
 # Gerçek platformun (1.10 m) aynı manevralardaki davranışı ayrıca "Gerçek platform" bölümünde sınanır.
-P_REF = replace(P, L=1.80, hull_sep=0.80, hull_B=0.18, Cb=0.45, A_rud=0.02, AR_rud=2.0)
+P_REF = replace(P, mass=25.0, L=1.80, hull_sep=0.80, hull_B=0.18, Cb=0.45, A_rud=0.02, AR_rud=2.0)
+# Gerçek platform, 25 kg varsayılırken (50 kg bilgisi gelmeden önce). Aşağıda P_25 kullanan testlerin zaman/açı aralıkları
+# bu ağırlığa göre kalibre edildi; 50 kg'da tekne ölü açıya daha kolay takılıyor (kanat da dahil).
+P_25 = replace(P, mass=25.0, hull_B=0.22, Cb=0.48, A_rud=0.027, AR_rud=1.6)
 KT = app.KT2MS
 SAILS = ("wing", "soft")
 
@@ -202,7 +205,7 @@ def test_trap_soft_luffing_into_irons():
 @pytest.mark.parametrize("horizon", (10, 20, 60))
 def test_trap_wing_escapes_is_not_flagged(horizon):
     """Kanat aynı manevrada ölü açıya girer ama lee helm ile kendiliğinden çıkar → işaretlenmez."""
-    assert trap("wing", 90, -20, horizon) is None
+    assert trap("wing", 90, -20, horizon, p=P_25) is None
 
 
 def test_trap_follows_path_horizon():
@@ -219,7 +222,7 @@ def test_trap_eased_sail_escape_not_flagged():
 
 def test_trap_normal_sailing_not_flagged():
     assert trap("wing", 90, 0, 20) is None
-    assert trap("soft", 90, 0, 10) is None
+    assert trap("soft", 90, 0, 10, p=P_25) is None
 
 
 def _badge(at):
@@ -271,8 +274,8 @@ def test_route_eom_identical_to_predict_path(sail, dr):
     assert np.allclose(np.array(rows), ref[1:, [0, 1, 4]], atol=1e-9)
 
 
-def route(sail="wing", B=(200, 0), e0=30, he=0, **ap):
-    return app.simulate_route((0, 0), B, e0, he, 10, "opt", 0, sail, P, replace(app.Autopilot(), **ap))
+def route(sail="wing", B=(200, 0), e0=30, he=0, p=P, **ap):
+    return app.simulate_route((0, 0), B, e0, he, 10, "opt", 0, sail, p, replace(app.Autopilot(), **ap))
 
 
 @pytest.mark.parametrize("sail", SAILS)
@@ -355,7 +358,7 @@ def test_ui_cockpit_labels_edge_cases():
 @pytest.mark.parametrize("sail", SAILS)
 def test_route_phases_are_ordered_and_consistent(sail):
     """Evreler sırayla gelir; 'Rotada' evresinde |e| hep < 1 m, 'Yaklaşma'da dış döngü doymuştur."""
-    r = route(sail)
+    r = route(sail, p=P_25)
     ap = app.Autopilot()
     ph = app.route_phases(r, ap)
     assert 0 < ph["t_turn"] < ph["t_settle"] < r["t_end"]
@@ -448,15 +451,15 @@ def test_rudder_zero_soft_rounds_up_into_irons():
     lim = app.nogo_limit(10, "soft", P)
     assert path(90, sail="soft", horizon=60)[-1, 4] < lim
     assert eq(90, sail="soft")["d_bal"] > 0
-    assert abs(eq(90, sail="soft", dr=eq(90, sail="soft")["d_bal"])["r"]) < 0.05
+    assert abs(eq(90, sail="soft", dr=eq(90, sail="soft", p=P_25)["d_bal"], p=P_25)["r"]) < 0.05
 
 
 def test_wing_falls_off_out_of_irons():
     """Kanat CE'si CLR'nin önünde (lee helm): ölü açıda bırakılan tekne rüzgardan düşüp yol almalı.
     Not: üstteki NO-GO rozeti sabit pruva içindir; rota çizgisi teknenin serbest davranışını gösterir."""
-    assert eq(20)["V"] == 0
-    pa = path(20)
-    assert pa[-1, 4] > app.nogo_limit(10, "wing", P)
+    assert eq(20, p=P_25)["V"] == 0
+    pa = path(20, p=P_25)
+    assert pa[-1, 4] > app.nogo_limit(10, "wing", P_25)
     assert pa[-1, 5] > 0
 
 
@@ -538,11 +541,15 @@ def test_js_autopilot_route_identical(js, sail, e0, he):
 # 7) Gerçek platform (CAD: Sail_Boat_Katamaran_red_v2.STEP) — hidrostatik ve tam pupa
 # ----------------------------------------------------------------------------
 def test_platform_hydrostatics_match_cad_geometry():
-    """CAD'deki 45° V gövdeden doğrudan hesaplanan değerler (25 kg, tatlı su): T ≈ 108 mm, ıslak alan ≈ 0.6 m².
-    Model Cb·L·B·T ve Mumford formülleriyle buna yakın çıkmalı; doğrultucu moment m·g·(0.58/2)."""
-    assert P.draft == pytest.approx(0.108, abs=0.004)
-    assert 0.55 < P.S_wet < 0.70
-    assert P.righting_moment == pytest.approx(25 * 9.81 * 0.29, rel=1e-6)
+    """CAD hacminden hesaplanan değerler (tatlı su): 50 kg'da T = 139 mm, ıslak alan 0.92 m²; 2.4 kg direk/yelkenle T ≈ 142 mm.
+    Model Cb·L·B·T ve Mumford formülleriyle buna yakın çıkmalı; doğrultucu moment,
+    rüzgaraltı gövde güverteye kadar battığında (45.3 kg) (2·45.3 − 52.4)·g·(0.58/2)."""
+    assert P.mass == pytest.approx(52.4)
+    assert P.draft == pytest.approx(0.1424, abs=0.002)
+    assert 0.85 < P.S_wet < 1.05
+    assert P.righting_moment == pytest.approx((2 * 45.3 - 52.4) * 9.81 * 0.29, rel=1e-6)
+    light = replace(P, mass=25.0)                               # gövde hacmi yetiyorsa klasik m·g·b/2
+    assert light.righting_moment == pytest.approx(25 * 9.81 * 0.29, rel=1e-6)
 
 
 @pytest.mark.parametrize("sail", SAILS)
