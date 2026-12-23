@@ -81,7 +81,7 @@ const SIM = (() => {
   function sailCE(delta_s, sail, p, cp) {
     const a = (180.0 - delta_s) * D2R, c = [Math.cos(a), Math.sin(a)];
     const k = sail === "wing" ? (cp - 0.25) * p.chord_wing : p.ce_frac * p.boom_len;
-    return [p.x_mast + k * c[0], 0.0 + k * c[1]];
+    return [(sail === "wing" ? p.x_mast_wing : p.x_mast) + k * c[0], 0.0 + k * c[1]];
   }
   function rudderCoeffs(a_abs, p) {
     let a_e, sgn;

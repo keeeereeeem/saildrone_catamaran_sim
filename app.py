@@ -147,7 +147,7 @@ class Params:
     C_R: float = 0.004         # artık (dalga) direnç katsayısı — sabit kabul
     A_wing: float = 0.59       # m², sert kanat alanı (0.45 m kord × 1.3 m)
     AR_wing: float = 3.5       # kanat açıklık oranı
-    A_soft: float = 0.75       # m², bez yelken alanı
+    A_soft: float = 0.50       # m², bez yelken alanı (v1: ön kenar 1.43 m × alt kenar 0.70 m, üçgen)
     alpha_stall: float = 12.0  # °, NACA 0012 düşük-Re tutunma kaybı başlangıcı
     alpha_luff: float = 8.0    # °, bez yelkenin sönme (flapping) eşiği
     CN_plate: float = 1.25     # sonlu düz levha normal kuvvet katsayısı (α=90°)
@@ -156,10 +156,11 @@ class Params:
     A_rud: float = 0.0286      # m², merkezi dümen alanı (CAD pala 220×130 mm; 52.4 kg'da tamamı su altında)
     AR_rud: float = 1.7        # dümen açıklık oranı (CAD: 0.22 m açıklık / 0.13 m kord)
     rud_stall: float = 20.0    # °, dümen tutunma kaybı
-    x_mast: float = 0.12       # m, direk konumu (merkezin önü +)
+    x_mast: float = 0.27       # m, direk konumu (merkezin önü +); v1: öndeki enine kirişin üstü, CAD'de x = 0.266
+    x_mast_wing: float = 0.12  # m, sert kanadın direği (kanat ayrı bir seçenek; v1 direği yalnız bez yelken için)
     x_CLR: float = 0.00        # m, gövdelerin yanal direnç merkezi (merkezin önü +)
     chord_wing: float = 0.45   # m, kanat kordu
-    boom_len: float = 0.55     # m, bumba boyu
+    boom_len: float = 0.70     # m, yelkenin alt kenarı (v1)
     ce_frac: float = 0.35      # bez yelken CE'sinin bumba boyunca konumu (üçgen ağırlık merkezi ≈ 1/3)
     Cd_cross: float = 1.0      # gövde çapraz akış sürükleme katsayısı (büyük drift açıları)
     max_leeway: float = 85.0   # °, sayısal sınır
@@ -168,7 +169,10 @@ class Params:
     #                            etkisidir; ≠1 yapmak ek kütle Coriolis terimleriyle dengeyi bozup enerji üretir/yok
     #                            eder. Viskoz etki ayrı bir kıç kuvvetidir (MIT 2.154 ders 8) → x_CLR ile ayarlanır.
     CDA_windage: float = 0.16  # m², su üstü yapı sürükleme alanı CD·A (gövde+kiriş+direk+kutu)
-    h_CE: float = 0.75         # m, yelken basınç merkezi ↔ yanal direnç merkezi kolu
+    h_CE: float = 0.90         # m, yelken basınç merkezi ↔ yanal direnç merkezi kolu (v1: bumba ekseni iskeletin 220 mm üstünde)
+
+    def mast_x(self, sail_type):   # seçili yelkenin direk konumu
+        return self.x_mast_wing if sail_type == "wing" else self.x_mast
 
     # --- Kütleden türetilen hidrostatik büyüklükler ---
     @property
@@ -411,7 +415,7 @@ def sail_CE(delta_s, sail_type, p, cp=0.25):
     a = math.radians(180.0 - delta_s)
     c = np.array([math.cos(a), math.sin(a)])
     if sail_type == "wing":
-        return np.array([p.x_mast, 0.0]) + (cp - 0.25) * p.chord_wing * c
+        return np.array([p.x_mast_wing, 0.0]) + (cp - 0.25) * p.chord_wing * c
     return np.array([p.x_mast, 0.0]) + p.ce_frac * p.boom_len * c
 
 
@@ -1166,7 +1170,7 @@ def build_cockpit_figure(heading, eq, path, sail_type, delta_r, p, lim, tws_kt, 
     fig.add_trace(go.Scatter(x=blade[:, 0], y=blade[:, 1], mode="lines+markers", showlegend=False,
                              line=dict(color="#60A5FA", width=8), marker=dict(size=[9, 0], color="#60A5FA"),
                              hoverinfo="text", text=f"Merkezi dümen {delta_r:+.0f}°"))
-    mast = np.array([p.x_mast, 0.0])
+    mast = np.array([p.mast_x(sail_type), 0.0])
     if sail_type == "wing":
         w = to_world(naca_polygon(p.chord_wing, eq["delta_s"], mast), heading, 1.0, O)
         fig.add_trace(go.Scatter(x=w[:, 0], y=w[:, 1], fill="toself", mode="lines", showlegend=False,
@@ -1417,7 +1421,7 @@ def _route_html(rt, env, ap, e0, tws_kt, sail_type, p):
     data = dict(rt=rt, env=env, ap={k: getattr(ap, k) for k in ap.__dataclass_fields__}, e0=e0, meta=dict(
         phase_names=PHASES, band=SETTLE_BAND, tws_kt=tws_kt, rec_dt=0.25, arrive_tol=ARRIVE_TOL, sail=sail_type,
         csv_cols=[list(c) for c in ROUTE_CSV],
-        boat=dict(L=p.L, sep=p.hull_sep, x_mast=p.x_mast, chord=p.chord_wing,
+        boat=dict(L=p.L, sep=p.hull_sep, x_mast=p.mast_x(sail_type), chord=p.chord_wing,
                   boom=p.boom_len if sail_type == "soft" else 0.75 * p.chord_wing),
         ap=dict(dpsi_max=ap.dpsi_max, rud_max=ap.rud_max, gain_sched=ap.gain_sched)))
     with open(ROUTE_VIEW, encoding="utf-8") as fh, open(SIM_JS, encoding="utf-8") as fs:
@@ -1570,7 +1574,7 @@ def _route_start_cached(A, B, e0, head_err, tws_kt, trim_auto, trim_manual, sail
 def _drive_html(rt, env, ap, ghost, e0, tws_kt, sail_type, p):
     data = dict(env=env, rt=rt, ap={k: getattr(ap, k) for k in ap.__dataclass_fields__}, ghost=ghost, e0=e0,
                 meta=dict(tws_kt=tws_kt, lim=rt["lim"], sail=sail_type,
-                          boat=dict(L=p.L, sep=p.hull_sep, x_mast=p.x_mast, chord=p.chord_wing,
+                          boat=dict(L=p.L, sep=p.hull_sep, x_mast=p.mast_x(sail_type), chord=p.chord_wing,
                                     boom=p.boom_len if sail_type == "soft" else 0.75 * p.chord_wing)))
     with open(DRIVE_VIEW, encoding="utf-8") as fh, open(SIM_JS, encoding="utf-8") as fs:
         return fh.read().replace("/*__SIM__*/", fs.read()).replace("__DATA__", json.dumps(data))
@@ -1620,7 +1624,8 @@ PARAM_GROUPS = (
     ("Yelken", (
         ("A_wing", "Kanat alanı (m²)", 0.05, 3.0, 0.01, None, None),
         ("A_soft", "Bez yelken alanı (m²)", 0.05, 3.0, 0.01, None, None),
-        ("x_mast", "Direk konumu x (m)", -0.8, 0.8, 0.01, None, "Tekne ortasından ölçülür; + pruvaya doğru."),
+        ("x_mast", "Direk x, bez yelken (m)", -0.8, 0.8, 0.01, None, "Tekne ortasından ölçülür; + pruvaya doğru."),
+        ("x_mast_wing", "Direk x, sert kanat (m)", -0.8, 0.8, 0.01, None, "Tekne ortasından ölçülür; + pruvaya doğru."),
         ("h_CE", "Basınç merk. yüksekliği (m)", 0.1, 3.0, 0.05, None,
          "Yatırma momenti kolu: yelken basınç merkezinin sudaki yanal direnç merkezine göre dikey yüksekliği. "
          "Yalnız devrilme uyarısında kullanılır."))),
