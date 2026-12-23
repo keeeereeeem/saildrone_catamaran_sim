@@ -72,7 +72,7 @@ class Iskota:
 
 
 def sail_normal_force(area, aws_kt, CL=1.40, CD=0.25, alpha=22.0):
-    """Yelkene dik kuvvet (N). CL/CD: simülasyondaki bez yelken eğrisinin tepe noktası (VARSAYIM)."""
+    """Yelkene dik kuvvet (N). CL/CD: yük hesabı için bilerek yüksek tutuldu; simülasyondaki eğrinin tepesi CL 1.22."""
     q = 0.5 * RHO_AIR * (aws_kt * KT2MS) ** 2
     a = math.radians(alpha)
     return q * area * (CL * math.cos(a) + CD * math.sin(a))

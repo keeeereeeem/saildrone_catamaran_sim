@@ -15,7 +15,7 @@
 
 ## 1. Iskota kuvveti ve sarılacak ip
 
-Yelken kuvveti `F_N = ½·ρ·V²·A·C_N`; C_L = 1,40 ve C_D = 0,25 [V, simülasyondaki eğrinin tepesi], C_N = 1,39.
+Yelken kuvveti `F_N = ½·ρ·V²·A·C_N`; C_L = 1,40 ve C_D = 0,25 [V, yük için bilerek yüksek; simülasyondaki yeni eğrinin tepesi 1,22], C_N = 1,39.
 Bumba momenti `M = F_N · 0,35 · 0,70 m`; ip kuvveti `T = M / k(δ)`:
 
     l(δ) = √(d² + a² − 2·d·a·cos δ + h²)      ip boyu
