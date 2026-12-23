@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Yelken donanımı v1 – CAD çizim paketi</title>
+<style>
+@page{size:A4;margin:13mm 14mm}
+*{box-sizing:border-box}
+body{font:10pt/1.42 "Segoe UI",Arial,sans-serif;color:#1b2530;margin:0 auto;max-width:182mm;background:#fff}
+h1{font-size:19pt;line-height:1.15;margin:0 0 2mm}
+h2{font-size:13pt;margin:0 0 2.5mm;color:#0b4f6c}
+h3{font-size:10.5pt;margin:4mm 0 1.5mm}
+p{margin:0 0 2.2mm}
+ul,ol{margin:0 0 2.5mm;padding-left:5mm}li{margin-bottom:.8mm}
+table{border-collapse:collapse;width:100%;margin:0 0 3.5mm;font-size:8.8pt}
+th,td{border:.2mm solid #b9c4cd;padding:1.1mm 1.7mm;text-align:left;vertical-align:top}
+th{background:#e8eff3}
+tr{break-inside:avoid}
+.pg{break-before:page}
+.fig{break-inside:avoid;margin:0 0 3mm}
+.fig svg{display:block;width:100%;height:auto;border:.2mm solid #cfd8de}
+.cap{font-size:8.5pt;color:#4a5864;margin:1mm 0 2.5mm}
+.box{border:.3mm solid #c98a1b;background:#fff8ea;padding:2.2mm 3mm;margin:0 0 3.5mm;break-inside:avoid}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:5mm}
+code{font-family:Consolas,monospace;font-size:9pt}
+</style></head><body>
+
+<h1>Yelken donanımı v1 – CAD çizim paketi</h1>
+<p>Otonom yelkenli katamaran, 23.12.2026. Bu paket, mevcut tekne montajına (<code>Sail_Boat_Katamaran_red_v2.SLDASM</code>) eklenecek direk, bumba, direk ayağı, ıskota sehpası ve yelkeni çizmek için gereken ölçüleri verir. Teknedeki mevcut parçalar değiştirilmeyecek.</p>
+
+<div class="box"><b>İstenen iş:</b> Aşağıdaki parçaları çizin, tek bir alt montajda (<code>Yelken_Donanimi_v1.SLDASM</code>) toplayın ve tekne montajına yerleştirin. Teslim listesi son sayfada. Bütün ölçüler mm.</div>
+
+<h2>1. Koordinatlar</h2>
+<p>Çizimlerde <b>x</b> pruvaya, <b>y</b> sancağa, <b>z</b> yukarı doğru artıdır. z = 0, orta iskeletin üst yüzüdür. x = 0, su hattının ortasıdır. SolidWorks montajının eksenlerine çevirmek için:</p>
+<table><tr><th>SolidWorks</th><th>Bağıntı</th><th>Direk ekseni</th><th>Iskota halkası</th></tr>
+<tr><td>X (en)</td><td>603,9 + y</td><td>603,9</td><td>603,9</td></tr>
+<tr><td>Y (yukarı)</td><td>144,6 + z</td><td>150,6 (direğin alt ucu)</td><td>264,6 (halkanın üstü)</td></tr>
+<tr><td>Z (pruva eksi yönde)</td><td>−588 − x</td><td>−854,0</td><td>−354,0</td></tr></table>
+<p>Direği yerleştirmenin en kolay yolu: direk eksenini, öndeki enine kirişin (<code>Sigma_30x30_p3-1</code>) üst yüzünde, kirişin tam ortasına koyun.</p>
+
+<h2>2. Mevcut montajdan alınan ölçüler</h2>
+<table><tr><th>Parça</th><th>x</th><th>y</th><th>z</th></tr>
+<tr><td>Ön enine kiriş, Sigma p3-1</td><td>251 … 281</td><td>±450</td><td>−30 … 0</td></tr>
+<tr><td>Arka enine kiriş, Sigma p3-2</td><td>−479 … −449</td><td>±450</td><td>−30 … 0</td></tr>
+<tr><td>Boyuna kirişler, Sigma p4 (2 adet)</td><td>−449 … 251</td><td>±(100 … 130)</td><td>−30 … 0</td></tr>
+<tr><td>Kısa enine kirişler, Sigma p5 (2 adet)</td><td>−79 … −49; 101 … 131</td><td>±100</td><td>−30 … 0</td></tr>
+<tr><td>Büyük kutu EC-2828, sancak</td><td>−419 … −130</td><td>137 … 440</td><td>üstü 101</td></tr>
+<tr><td>Küçük kutular EC-1624-11, iki yanda</td><td>23 … 205</td><td>±(165 … 415)</td><td>üstü 86</td></tr>
+<tr><td>Trolling motor borusu</td><td>−192 … −166</td><td>±13</td><td>üstü 39</td></tr>
+<tr><td>Dümen plakası MotorHolder</td><td>−479 … −329</td><td>±130</td><td>0 … 5</td></tr></table>
+<p>Sigma profil 30×30, <b>8 mm kanallı</b>: ağız 8,2 mm, iç genişlik 17 mm. Bu değerler montaj dosyasındaki geometriden okundu.</p>
+
+<section class="pg"><h2>3. Genel yerleşim</h2>
+<div class="fig" id="f1"></div>
+<div class="cap">Şekil 1. Yandan görünüş. Gövde basitleştirilmiş çizildi. Kırmızı: yeni parçalar. Ölçek 1:12 (A4 baskıda).</div></section>
+
+<section class="pg"><div class="fig" id="f2"></div>
+<div class="cap">Şekil 2. Üstten görünüş, bumba 0°, 45° ve 90° (sancak). İskele tarafı simetriktir. Ölçek 1:11.</div>
+<h3>Montajda doğrulanacak açıklıklar</h3>
+<table><tr><th>Kontrol</th><th>Beklenen</th><th>En az</th></tr>
+<tr><td>Bumba altı ile büyük kutu kapağı</td><td>109 mm</td><td>50 mm</td></tr>
+<tr><td>Iskota ipi ile büyük kutu (en dar yer: bumba 79°)</td><td>41 mm</td><td>25 mm</td></tr>
+<tr><td>Iskota ipi ile küçük kutular</td><td>75 mm</td><td>25 mm</td></tr>
+<tr><td>Bumba altı ile motor borusunun üstü</td><td>171 mm</td><td>50 mm</td></tr>
+<tr><td>Iskota sehpası ile motor bileziği (x yönünde)</td><td>19 mm</td><td>10 mm</td></tr></table>
+<p>İpi, halkadan (−234; 0; 120) bumbadaki göze uzanan Ø2 mm düz bir çubuk olarak modelleyin. Bumbayı 0°, 30°, 60°, 79° ve ±90°'ye çevirip girişim kontrolü yapın.</p></section>
+
+<section class="pg"><h2>4. Y-01 Direk ve Y-02 Bumba</h2>
+<div class="fig" id="f3"></div>
+<div class="cap">Şekil 3. Direk ve bumba. Boylar ölçeksiz kısaltıldı; yazan ölçüler geçerlidir.</div>
+<table><tr><th>Direkte delik (alt uçtan)</th><th>Çap ve yön</th><th>Ne için</th></tr>
+<tr><td>10</td><td>Ø10, yalnız pruva yüzü</td><td>Rüzgâr sensörü kablosu çıkışı</td></tr>
+<tr><td>30</td><td>Ø6,4, boydan boya, x eksenine 45°</td><td>Ayak kilit cıvatası M6 (yuvayla birlikte delinir)</td></tr>
+<tr><td>1674</td><td>Ø5,2, boydan boya, y yönünde</td><td>Yelken tepesinin bağlandığı M5 cıvata</td></tr></table>
+<table><tr><th>Bumbada delik (ön uçtan)</th><th>Çap ve yön</th><th>Ne için</th></tr>
+<tr><td>18</td><td>Ø5,2, boydan boya, yatay</td><td>Bumba yakasına M5 cıvata</td></tr>
+<tr><td>459 ve 487</td><td>Ø4,2, yalnız alt yüz</td><td>Iskota gözü (köprü); ortası 473</td></tr>
+<tr><td>695</td><td>Ø5,2, boydan boya, düşey</td><td>Yelken arka köşesinin gergi ipi</td></tr></table>
+<p>Bumbanın ön ucu direk ekseninden 27 mm geride başlar. Yani direk ekseninden ölçülen konum = ön uçtan ölçü + 27. Malzeme ikisinde de <b>EN AW-6082 T6</b> (ya da 6061-T6). Borular dikişsiz ya da ekstrüzyon olabilir; uçlar plastik tapayla kapatılır.</p>
+</section><section class="pg"><h2>5. Y-03 Bumba yakası ve Y-04 bilezikler</h2>
+<div class="fig" id="f4"></div>
+<div class="cap">Şekil 4. Yaka direk etrafında serbest döner; bilezikler yüksekliği tutar. Ölçek 1:1,5.</div>
+<ul><li><b>Y-03 gövdesi:</b> POM-C silindir, Ø50 × 40 mm; içi Ø30,4 (+0,1 / 0). Direk üzerinde elle rahat dönmeli.</li>
+<li><b>Kol:</b> 30 × 30 mm kesit, direk ekseninden 62 mm geriye uzanır. Bumba yuvası Ø20,2, derinliği 35 mm; yuvanın dibi direk ekseninden 27 mm geridedir.</li>
+<li><b>Bumba cıvatası:</b> Ø5,2 yatay delik, direk ekseninden 45 mm geride.</li>
+<li><b>Yelken köşesi:</b> kolun çevresinde, direk ekseninden 32–38 mm geride 6 mm geniş, 2 mm derin bağ oluğu. Yelkenin ön alt köşesi buraya sarılan bağla tutturulur; delik açılmaz, çünkü altında bumba yuvası var.</li>
+<li><b>Y-04 bilezikler:</b> alttaki z = 184 … 200, üstteki z = 240 … 256. Üst bilezikle yaka arasında 0,5 mm boşluk bırakılır.</li>
+<li><b>Yükseklik:</b> bumba ekseni z = 220. Yaka tek parça işlenir; ilk deneme için ASA ya da PETG'den 3B baskı da olur.</li></ul></section>
+
+<section class="pg"><h2>6. Y-05 Direk ayağı (kaynaklı)</h2>
+<div class="fig" id="f5"></div>
+<div class="cap">Şekil 5. Solda plakanın üstten görünüşü, sağda sancaktan görünüş. Ölçek 1:2,6.</div>
+<ul><li><b>Plaka:</b> 260 × 150 × 6 mm, EN AW-5754 ya da 6082. Direk ekseni plakanın ön kenarından 25 mm, arka kenarından 125 mm içeride.</li>
+<li><b>Delikler:</b> 6 adet Ø8,4. Ön kiriş üstünde y = ±75 ve ±115; boyuna kirişler üstünde, direk ekseninin 95 mm gerisinde y = ±115.</li>
+<li><b>Yuva:</b> Ø40 × 5 boru, 100 mm boy; içi Ø30,3 (+0,1 / 0) mm işlenir. Kaynaktan sonra direk içine rahat girmeli.</li>
+<li><b>Destekler:</b> 3 adet üçgen, 35 × 50 × 5 mm; sancak, iskele ve kıç yönünde. Pruva tarafında yer olmadığı için destek yok.</li>
+<li><b>Yuvadaki delikler:</b> z = 16'da pruva yüzünde Ø10 (kablo); z = 36'da 45° yönde Ø6,4 boydan boya; z = 90'da pruva ve sancak yüzünde M6 dişli delik (boşluk alma vidası).</li>
+<li><b>Kaynak:</b> çepeçevre TIG, a = 4 mm; plaka kaynaktan sonra düzlemsellik 0,5 mm.</li></ul></section>
+
+<section class="pg"><h2>7. Iskota sehpası: Y-06 … Y-10</h2>
+<div class="fig" id="f6"></div>
+<div class="cap">Şekil 6. Solda kıçtan görünüş (servo plakası saydam), sağda sancaktan görünüş. Ölçek 1:2,3.</div>
+<div class="two"><div>
+<ul><li><b>Y-06 Kiriş:</b> Sigma 30×30, 200 mm. İki p4 kirişinin arasına girer; ekseni x = −234, üstü z = 0.</li>
+<li><b>Y-07 Dikmeler:</b> Sigma 30×30, 112 mm, 2 adet; y = ±60.</li>
+<li><b>Y-08 Servo plakası:</b> 140 × 103 × 4 mm Al; kirişin ve dikmelerin kıç yüzüne. Ø6,4 delikler y = ±60 ve z = −15, 20, 65.</li>
+<li><b>Y-09 Üst plaka:</b> 150 × 30 × 4 mm Al; ortasında ip halkası.</li></ul></div><div>
+<ul><li><b>Ön lamalar:</b> 24 × 100 × 4 mm, 2 adet; servo plakasıyla aynı delik yükseklikleriyle pruva yüzüne. Kiriş uçlarındaki köşe bağlantılarına yer kalması için 24 mm'den geniş olmamalı.</li>
+<li><b>İp halkası:</b> seramik ya da paslanmaz, iç çap 6–8 mm; üst kenarı z = 120.</li>
+<li><b>Y-10 Tambur:</b> POM; oluk dibi Ø27,4, oluk adımı 2 mm, 8 oluk, iç genişlik 16, yan tablalar Ø40 × 2.</li>
+<li>Tambur ekseni y = +14,5, z = 45. Böylece ip halkanın tam altından düşey çıkar.</li></ul></div></div>
+<div class="box"><b>Servo ölçüsü kesin değil.</b> Satıcı sayfasına göre gövde 40,5 × 20,2 × 39,5 mm (Kingmax RAKM22HV, 7 tur). Kulak delikleri, mil yeri ve diş sayısı doğrulanmadı. Servo plakasındaki pencereyi ve tambur göbeğini <b>değişken ölçülü</b> bırakın; servo gelmeden bu iki parçayı kestirmeyin.</div></section>
+
+<section class="pg"><h2>8. Y-11 Yelken</h2>
+<div class="fig" id="f7"></div>
+<div class="cap">Şekil 7. Yelken kalıbı, dikiş payı hariç. Kavis abartılı çizildi. Ölçek 1:10,5.</div>
+<div class="two"><div><table id="kavis"><tr><th>Ön kenarda alt köşeden</th><th>Kavis (öne)</th></tr></table></div><div>
+<ul><li>Alan 0,50 m². Ön kenar 1430, alt kenar 700, arka kenar 1592 mm.</li>
+<li>Ön kenarda direğe geçen cep: düz ölülen eni 55 mm. Alt köşeden 30 mm yukarıda başlar.</li>
+<li>Üç köşede R120 takviye ve Ø8 kuşgözü. Alt kenar bumbaya yalnız iki köşeden bağlıdır.</li>
+<li>Kumaş: 130–160 g/m² dakron (varsayım). Dikiş payı 15 mm.</li>
+<li>CAD'de düz yüzey, 0,3 mm kalınlık yeterli.</li></ul></div></div></section>
+
+<section class="pg"><h2>9. Parça listesi</h2>
+<table><tr><th>No</th><th>Parça</th><th>Adet</th><th>Malzeme / ölçü</th><th>Kütle (kg)</th></tr>
+<tr><td>Y-01</td><td>Direk</td><td>1</td><td>Ø30 × 2 boru, 1690 mm, 6082-T6</td><td>0,80</td></tr>
+<tr><td>Y-02</td><td>Bumba</td><td>1</td><td>Ø20 × 2 boru, 708 mm, 6082-T6</td><td>0,22</td></tr>
+<tr><td>Y-03</td><td>Bumba yakası</td><td>1</td><td>POM-C, işleme</td><td>0,10</td></tr>
+<tr><td>Y-04</td><td>Ayar bileziği</td><td>2</td><td>DIN 705 A30 ölçüsü (Ø45 × 16), alüminyum</td><td>0,08</td></tr>
+<tr><td>Y-05</td><td>Direk ayağı</td><td>1</td><td>Plaka 6 mm + boru Ø40 × 5 + 3 destek</td><td>0,81</td></tr>
+<tr><td>Y-06 / Y-07</td><td>Sigma kiriş / dikme</td><td>1 / 2</td><td>30×30, 8 kanal; 200 / 112 mm</td><td>0,38 *</td></tr>
+<tr><td>Y-08 / Y-09</td><td>Servo plakası / üst plaka / ön lama</td><td>1 / 1 / 2</td><td>4 mm alüminyum</td><td>0,28</td></tr>
+<tr><td>Y-10</td><td>Tambur + vinç servosu + ip halkası</td><td>1</td><td>POM + satın alma</td><td>0,10 *</td></tr>
+<tr><td>Y-11</td><td>Yelken</td><td>1</td><td>0,50 m² dakron</td><td>0,12 *</td></tr>
+<tr><td>–</td><td>Bağlantı elemanları</td><td>–</td><td>Aşağıdaki liste</td><td>0,25 *</td></tr>
+<tr><th colspan="4">Toplam (hesap; * tahmin)</th><th>≈ 3,1</th></tr></table>
+<h3>Bağlantı elemanları (A2/A4 paslanmaz)</h3>
+<table><tr><th>Yer</th><th>Eleman</th></tr>
+<tr><td>Direk ayağı → sigma</td><td>6 × M8×16 imbus + pul + 8 kanal M8 somun</td></tr>
+<tr><td>Direk → yuva</td><td>1 × M6×55 + fiberli somun; 2 × M6×10 setskur (pirinç uçlu)</td></tr>
+<tr><td>Bumba → yaka; direk tepesi; bumba ucu</td><td>M5×40; M5×40; gergi ipi</td></tr>
+<tr><td>Kiriş Y-06 → p4</td><td>4 × 30'luk köşe bağlantısı (iki uçta, kirişin pruva ve kıç yüzünde)</td></tr>
+<tr><td>Sehpa plakaları → sigma</td><td>12 × M6×12 + 8 kanal M6 somun</td></tr>
+<tr><td>Üst plaka → dikme ucu</td><td>2 × M8×16 havşa başlı; dikme ucundaki orta deliğe diş açılır</td></tr>
+<tr><td>Iskota</td><td>Ø1,5 mm örgülü ip (Dyneema), yaklaşık 1,2 m; paslanmaz köprü göz, delik aralığı 28 mm</td></tr></table>
+
+<h2>10. Yükler ve dayanım</h2>
+<p>Yelken kuvveti yandan, basınç merkezinde (z = 709) etkir. Moment, yandan gelen yükle ıskota ve arka kenar gerginliğinin bileşkesidir.</p>
+<table><tr><th></th><th>18 kt hamle</th><th>25 kt, tekne duruyor</th><th>25 kt, tekne 3 kt gidiyor</th></tr>
+<tr><td>Yelken kuvveti</td><td>37 N</td><td>72 N</td><td>85 N</td></tr>
+<tr><td>Iskota kuvveti (bumba 5°)</td><td>40 N</td><td>77 N</td><td>91 N</td></tr>
+<tr><td>Direkte moment, yuva ağzında</td><td>29 N·m</td><td>56 N·m</td><td>66 N·m</td></tr>
+<tr><td>Direk gerilmesi / emniyet (akma 250 MPa)</td><td>25 MPa / 10</td><td>48 MPa / 5,2</td><td>57 MPa / 4,4</td></tr>
+<tr><td>Ayak dibi, kaynak bölgesi / emniyet (115 MPa)</td><td>8 MPa / 15</td><td>15 MPa / 7,9</td><td>17 MPa / 6,7</td></tr>
+<tr><td>Bumba / emniyet</td><td>11 MPa / 23</td><td>21 MPa / 12</td><td>25 MPa / 10</td></tr>
+<tr><td>Direk tepesi sehimi, yana / kıça</td><td>8 / 13 mm</td><td>15 / 25 mm</td><td>18 / 30 mm</td></tr>
+<tr><td>Ayakta bir cıvataya düşen çekme</td><td>210 N</td><td>400 N</td><td>475 N</td></tr></table>
+<p>Hedef emniyet katsayısı 3,0. Direk 6063 borudan alınırsa (akma 160 MPa) 85 N'da 2,8'e iner; bu yüzden 6082 ya da 6061 şart. Hesap statiktir: dalga darbesi, yorulma ve delik kenarındaki gerilme yığılması ayrıca hesaplanmadı.</p></section>
+
+<section class="pg"><h2>11. Toleranslar</h2>
+<ul><li>Yazılmayan ölçüler ISO 2768-m. Kesilen boru boyu ±1 mm, delik yeri ±0,3 mm.</li>
+<li>Yuva içi Ø30,3 (+0,1 / 0). Yaka içi Ø30,4 (+0,1 / 0). Yakadaki bumba yuvası Ø20,2 (+0,1 / 0).</li>
+<li>Direk plakaya dik: 1000 mm'de en çok 3 mm.</li>
+<li>Bütün keskin kenarlar 0,5 mm kırılır; ip geçen kenarlar R1.</li>
+<li>Paslanmaz cıvata ile alüminyum arasında plastik pul ya da tuzlu su gresi. Alüminyum parçalar eloksallı.</li></ul>
+<h2>12. Teslim edilecekler</h2>
+<ol><li>Her parça için SLDPRT ve bir alt montaj: <code>Yelken_Donanimi_v1.SLDASM</code>. Parça adları Y-01 … Y-11 ile başlasın.</li>
+<li>Tekneye yerleştirilmiş tam montaj ve STEP (AP214) çıktısı.</li>
+<li>Y-01, Y-02, Y-03, Y-05, Y-08, Y-09 ve Y-10 için ölçülü teknik resim (PDF). Plakalar için ayrıca DXF.</li>
+<li>Bumba 0°, 30°, 60°, 79° ve ±90°'de girişim kontrolünün sonucu ve ölçülen en küçük açıklıklar.</li>
+<li>Malzemeleri atanmış halde kütle ve ağırlık merkezi (yalnız yelken donanımı). Bu değerler simülasyona girilecek; şu an 2,4 kg kullanılıyor.</li>
+<li>Yandan, üstten ve perspektif birer görüntü (rapor için).</li></ol>
+<h2>13. Kesinleşmemiş noktalar</h2>
+<table><tr><th>Konu</th><th>Durum</th><th>Çizimi etkiler mi?</th></tr>
+<tr><td>Vinç servosu</td><td>Model önerildi, sipariş edilmedi; ölçüler satıcıdan</td><td>Yalnız Y-08 penceresi ve Y-10 göbeği</td></tr>
+<tr><td>Rüzgâr sensörü</td><td>AS5600'lü gül ya da Calypso ULP; karar yok</td><td>Hayır. Direk tepesinde Ø26 iç boşluğa giren tapa için yer bırakın</td></tr>
+<tr><td>Büyük kutunun içi</td><td>Bilinmiyor</td><td>Hayır</td></tr>
+<tr><td>Gerçek tekne ile CAD farkı</td><td>Ölçüler yalnız CAD'den alındı</td><td>İmalattan önce: ön kiriş, kutu üst yükseklikleri ve x = −234 çevresindeki boşluk teknede ölçülsün</td></tr>
+<tr><td>Motor yukarı çekilince</td><td>Boru yukarı çıkar; bumbaya 171 mm boşluk var</td><td>Hayır. Yelken denemesinde motor sökülecek</td></tr>
+<tr><td>İskeletin gövdelere bağlantısı</td><td>Yelken yüküyle hesaplanmadı</td><td>Hayır, ama denemeden önce cıvatalar kontrol edilmeli</td></tr></table>
+<p>Önceki öneriye göre değişenler: bumba 200 yerine 220 mm yükseğe, ıskotanın çıkış noktası 120 mm yükseğe alındı. Böylece ipin büyük kutuya açıklığı 16 mm'den 41 mm'ye çıktı; direk de 1642 yerine 1690 mm oldu.</p>
+<p>Ölçülerin SolidWorks'e aktarılabilir listesi: <code>solidworks_degiskenler.txt</code> (Araçlar → Denklemler → İçe aktar).</p></section>
+
+<script>
+const N='#c0392b',O='#5d6d7a',D='#1f5f8b',f=n=>+n.toFixed(2);
+function S(id,W,H,s,ox,oy){ // s: sayfa mm / model mm ; (ox,oy) model orijininin sayfadaki yeri; model y yukari
+ let o=[];const X=x=>f(ox+x*s),Y=y=>f(oy-y*s);
+ const api={X,Y,
+ L(x1,y1,x2,y2,c=O,w=.3,d=''){o.push(`<line x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}" stroke="${c}" stroke-width="${w}" ${d?`stroke-dasharray="${d}"`:''}/>`)},
+ R(x1,y1,x2,y2,c=O,fl='none',w=.3,d=''){o.push(`<rect x="${X(Math.min(x1,x2))}" y="${Y(Math.max(y1,y2))}" width="${f(Math.abs(x2-x1)*s)}" height="${f(Math.abs(y2-y1)*s)}" stroke="${c}" fill="${fl}" stroke-width="${w}" ${d?`stroke-dasharray="${d}"`:''}/>`)},
+ C(x,y,r,c=O,fl='none',w=.3,d=''){o.push(`<circle cx="${X(x)}" cy="${Y(y)}" r="${f(r*s)}" stroke="${c}" fill="${fl}" stroke-width="${w}" ${d?`stroke-dasharray="${d}"`:''}/>`)},
+ P(p,c=O,fl='none',w=.3,cl=true,d=''){o.push(`<path d="M${p.map(q=>X(q[0])+' '+Y(q[1])).join('L')}${cl?'Z':''}" stroke="${c}" fill="${fl}" stroke-width="${w}" ${d?`stroke-dasharray="${d}"`:''}/>`)},
+ T(x,y,t,a='start',c='#1b2530',z=2.7,dx=0,dy=0){o.push(`<text x="${f(X(x)+dx)}" y="${f(Y(y)+dy)}" font-size="${z}" text-anchor="${a}" fill="${c}" style="paint-order:stroke;stroke:#fff;stroke-width:.9px;stroke-linejoin:round">${t}</text>`)},
+ raw(t){o.push(t)},
+ H(x1,x2,y,yp,t){const a=X(x1),b=X(x2),q=Y(yp);const m=Math.min(a,b),n=Math.max(a,b);
+  o.push(`<g stroke="${D}" stroke-width=".18" fill="none"><path d="M${a} ${Y(y)}V${f(q+(q<Y(y)?-1:1))}M${b} ${Y(y)}V${f(q+(q<Y(y)?-1:1))}M${m} ${q}H${n}"/><path fill="${D}" stroke="none" d="M${m} ${q}l1.6-.5v1zM${n} ${q}l-1.6-.5v1z"/></g><text x="${f((m+n)/2)}" y="${f(q-.8)}" font-size="2.6" text-anchor="middle" fill="${D}" style="paint-order:stroke;stroke:#fff;stroke-width:.8px">${t}</text>`)},
+ V(y1,y2,x,xp,t){const a=Y(y1),b=Y(y2),q=X(xp);const m=Math.min(a,b),n=Math.max(a,b),k=q<X(x)?-1:1,c=(m+n)/2;
+  o.push(`<g stroke="${D}" stroke-width=".18" fill="none"><path d="M${X(x)} ${a}H${f(q+k)}M${X(x)} ${b}H${f(q+k)}M${q} ${m}V${n}"/><path fill="${D}" stroke="none" d="M${q} ${m}l-.5 1.6h1zM${q} ${n}l-.5-1.6h1z"/></g><text transform="translate(${f(q-.8)} ${f(c)}) rotate(-90)" font-size="2.6" text-anchor="middle" fill="${D}" style="paint-order:stroke;stroke:#fff;stroke-width:.8px">${t}</text>`)},
+ E(x,y,xt,yt,t,a='start'){o.push(`<path d="M${X(x)} ${Y(y)}L${X(xt)} ${Y(yt)}" stroke="#333" stroke-width=".16"/><circle cx="${X(x)}" cy="${Y(y)}" r=".45" fill="#333"/>`);api.T(xt,yt,t,a,'#1b2530',2.6,a=='end'?-.8:.8,.9)},
+ end(){document.getElementById(id).innerHTML=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,Arial">${o.join('')}</svg>`}};return api}
+const G='#eef2f5',NF='rgba(192,57,43,.13)';
+
+/* Sekil 1: yan gorunus */
+{const a=S('f1',182,192,1/12,92,153);
+a.P([[-579,-60],[588,-60],[560,-110],[470,-205],[300,-270],[-560,-270],[-579,-230]],O,'#e3ebf0');
+a.L(-700,-128,660,-128,'#2e86c1',.25,'2 1');a.T(670,-128,'su hattı, z ≈ −128','start','#2e86c1',2.5,0,1);
+a.R(-549,-60,351,-30,O,G);a.R(-479,-30,281,0,O,G);
+a.R(23,-28,205,86,O,'#f6f6f2');a.R(-419,-28,-130,101,O,'#f6f6f2');
+a.R(-192,-260,-166,39,O,'#ddd');a.R(-541,-370,-525,80,O,'#ddd');a.P([[-671,-150],[-541,-150],[-541,-370],[-671,-370]],O,'#ddd');
+a.R(141,0,291,6,N,N,.2);a.R(246,6,286,106,N,NF);a.R(251,6,281,1696,N,'#fff',.35);
+a.P([[266,232],[-434,232],[266,1662]],N,'rgba(192,57,43,.07)',.35);
+a.R(241,184,291,256,N,NF);a.R(-469,210,239,230,N,'#fff',.35);
+a.R(-249,-30,-219,0,N,NF);a.R(-249,0,-219,112,N,NF);a.R(-253,112,-215,120,N,N,.2);
+a.L(-234,120,-234,205,N,.3,'1 .6');
+a.V(6,1696,281,520,'direk 1690');a.V(0,220,-469,-560,'bumba ekseni 220');a.V(232,1662,266,400,'ön kenar 1430');
+a.H(-434,266,232,300,'alt kenar 700');a.H(-234,266,-30,-330,'500');a.H(0,266,-60,-405,'266');a.L(0,-420,0,1740,'#888',.15,'3 1 .5 1');a.T(0,1740,'x = 0','middle','#666',2.4,0,-1);
+a.C(32.7,708.7,9,N,N);a.E(32.7,708.7,-300,820,'basınç merkezi, z = 709','end');
+a.E(-330,86,-560,340,'büyük kutu, üstü z = 101','end');a.E(110,70,-560,580,'küçük kutular, üstü z = 86','end');a.E(-179,30,-560,500,'motor borusu, üstü z = 39','end');
+a.E(-234,90,-560,420,'ıskota sehpası, halka z = 120','end');a.E(266,60,420,90,'direk ayağı');a.E(266,220,420,190,'bumba yakası');
+a.T(670,-60,'PRUVA →','start','#0b4f6c',3,0,-1);a.T(-60,1300,'arka kenar 1592','middle',D,2.6,-8,0);a.end()}
+
+/* Sekil 2: ust gorunus (sancak asagi) */
+{const a=S('f2',182,137,1/11,84,62);const y=v=>-v;
+for(const k of[-1,1])a.P([[-579,y(k*290-170)],[380,y(k*290-170)],[588,y(k*290)],[380,y(k*290+170)],[-579,y(k*290+170)]],O,'#e3ebf0');
+for(const p of[[251,281,-450,450],[-479,-449,-450,450],[-449,251,100,130],[-449,251,-130,-100],[-79,-49,-100,100],[101,131,-100,100]])a.R(p[0],y(p[2]),p[1],y(p[3]),O,G);
+a.R(-419,y(137),-130,y(440),O,'#f6f6f2');for(const k of[-1,1])a.R(23,y(k*165),205,y(k*415),O,'#f6f6f2');
+a.C(-179,0,13,O,'#ddd');a.R(-479,y(-130),-329,y(130),O,'none',.2,'1 .6');
+a.R(141,y(-130),291,y(130),N,NF);a.C(266,0,20,N,'#fff');a.R(-249,y(-100),-219,y(100),N,NF);a.R(-253,y(-75),-215,y(75),N,NF);a.C(-234,0,9,N,N);
+for(const g of[0,45,90]){const r=g*Math.PI/180,c=Math.cos(r),s=Math.sin(r);a.L(266-27*c,y(27*s),266-735*c,y(735*s),N,g?.8:1.4,g?'2 1':'');if(g)a.L(-234,0,266-500*c,y(500*s),N,.25,'1 .6');a.C(266-500*c,y(500*s),8,N,'#fff')}
+let q=[];for(let g=0;g<=90;g+=3){const r=g*Math.PI/180;q.push([266-735*Math.cos(r),y(735*Math.sin(r))])}a.P(q,N,'none',.2,false,'3 1.5');
+a.H(-234,266,60,545,'500 (halka – direk ekseni)');a.H(-234,0,60,475,'234');a.H(0,266,60,475,'266');a.L(0,560,0,-520,'#888',.15,'3 1 .5 1');
+a.V(y(0),y(735),266,680,'735, bumba ucu');a.V(y(-130),y(130),-479,-640,'260');
+a.T(-275,y(300),'büyük kutu','middle',O,2.7);a.T(114,y(290),'küçük kutu','middle',O,2.5);a.T(114,y(-290),'küçük kutu','middle',O,2.5);
+a.T(-280,y(610),'45°','middle',N,2.8);a.T(266,y(735),'90°','middle',N,2.8,-5,3);a.T(-470,0,'0°','end',N,2.8,-2,1);
+a.T(330,0,'PRUVA →','start','#0b4f6c',3,0,-4);a.T(470,y(290),'SANCAK','middle','#0b4f6c',2.8,0,1);a.T(470,y(-290),'İSKELE','middle','#0b4f6c',2.8,0,1);a.end()}
+
+/* Sekil 3: direk, bumba */
+{const a=S('f3',182,72,1,0,72);
+const tube=(x1,x2,y,h)=>{a.R(x1,y-h/2,x2,y+h/2,N,'#fff',.35);a.L(x1-3,y,x2+3,y,'#888',.15,'3 1 .5 1')};
+tube(16,166,50,9);a.R(88,44,92,56,'#fff','#fff',0);a.L(88,44.5,88,55.5,O,.2);a.L(92,44.5,92,55.5,O,.2);
+a.C(22,50,1.5,N,'#fff');a.C(33,50,1.1,N,'#fff');a.C(159,50,1,N,'#fff');
+a.H(16,22,45.5,41,'10');a.H(16,33,45.5,37,'30');a.H(16,159,45.5,33,'1674');a.H(16,166,54.5,62,'1690');a.T(169,50,'Ø30 × 2','start',D,2.8,0,1);
+a.T(16,66,'Y-01 DİREK (alt uç solda)','start','#1b2530',3);
+tube(16,146,14,7);a.R(70,9,74,19,'#fff','#fff',0);a.L(70,9.5,70,18.5,O,.2);a.L(74,9.5,74,18.5,O,.2);
+a.C(24,14,1,N,'#fff');a.C(102,11.3,.7,N,N);a.C(108,11.3,.7,N,N);a.C(141,14,1,N,'#fff');
+a.H(16,24,10.5,7,'18');a.H(16,105,10.5,3,'473 (göz ortası)');a.H(16,141,17.5,21,'695');a.H(16,146,17.5,25.5,'708');a.T(149,14,'Ø20 × 2','start',D,2.8,0,1);
+a.T(150,24,'Y-02 BUMBA','start','#1b2530',3);a.end()}
+
+/* Sekil 4: yaka */
+{const s=1/1.5;const a=S('f4',182,90,s,118,73);const z=v=>v-184;
+a.R(-15,-8,15,92,O,'#fff');a.R(-13,-8,13,92,O,G,.15);
+for(const k of[-1,1]){a.R(k*15,z(184),k*22.5,z(200),N,NF);a.R(k*15,z(240),k*22.5,z(256),N,NF)}
+a.R(-25,z(200),25,z(240),N,NF,.4);a.R(-62,z(205),-25,z(235),N,NF,.4);a.R(-82,z(210),-27,z(230),N,'#fff',.35);a.L(-90,z(220),40,z(220),'#888',.15,'3 1 .5 1');a.L(0,-12,0,96,'#888',.15,'3 1 .5 1');
+a.C(-45,z(220),2.6,N,'#fff');
+a.H(-62,0,z(205),-12,'62');a.H(-45,0,z(217),-4,'45');a.H(-27,0,z(230),66,'27');a.V(z(200),z(240),25,36,'40');a.V(z(184),z(200),22.5,36,'16');a.V(z(240),z(256),22.5,36,'16');a.V(z(205),z(235),-62,-94,'30');
+a.T(40,z(220),'z = 220','start','#666',2.5,6,1);a.T(-88,98,'Yandan kesit (pruva sağda)','start','#1b2530',2.8,0,-2);
+const b=(x,y)=>[x-128,y+40];// ust gorunus solda
+a.C(-128,42,25,N,NF,.4);a.C(-128,42,15.2,N,'#fff',.35);a.R(-164,27,-150,57,N,NF,.35);a.P([[-164,27],[-148,27]],N,'none',.35,false);a.L(-172,42,-98,42,'#888',.15,'3 1 .5 1');
+a.H(-153,-103,42,10,'Ø50');a.H(-143.2,-112.8,42,76,'Ø30,4');a.V(27,57,-164,-170,'30');a.T(-170,98,'Yaka, üstten','start','#1b2530',2.8,0,-2);
+a.T(44,z(248),'Y-04 bilezik','start','#1b2530',2.6,6,0);a.T(44,z(192),'Y-04 bilezik','start','#1b2530',2.6,6,1);a.T(-88,z(192),'M5, yatay','start','#1b2530',2.6,0,1);a.end()}
+
+/* Sekil 5: ayak */
+{const s=1/2.6;const p=S('f5',182,126,s,62,61);
+p.R(-125,-130,25,130,N,NF,.4);p.R(-15,-150,15,150,O,'none',.2,'1.2 .8');for(const k of[-1,1])p.R(-140,k*100,-15,k*130,O,'none',.2,'1.2 .8');
+p.C(0,0,20,N,'#fff',.4);p.C(0,0,15.15,N,'#fff',.3);
+for(const k of[-1,1]){p.R(-2.5,k*20,2.5,k*55,N,N,.2);for(const yy of[75,115])p.C(0,k*yy,4.2,N,'#fff',.35);p.C(-95,k*115,4.2,N,'#fff',.35)}
+p.R(-55,-2.5,-20,2.5,N,N,.2);p.L(-26,-26,26,26,D,.2,'2 .8');p.T(26,26,'M6, 45°','start','#1b2530',2.6,1,0);
+p.L(-150,0,40,0,'#888',.15,'3 1 .5 1');
+p.H(-125,25,-130,-152,'150');p.H(0,25,-130,-141,'25');p.H(-95,0,-115,-141,'95');p.V(-130,130,-125,-152,'260');p.V(-115,115,-95,-140,'230');p.V(-75,75,0,48,'150');p.V(0,115,0,60,'115');
+p.T(-60,142,'Üstten (pruva sağda, iskele üstte)','middle','#1b2530',2.8);p.T(-88,60,'6 × Ø8,4','middle','#1b2530',2.6);
+const zx=242,z0=-70;const Z=v=>v+z0;
+p.R(zx-125,Z(0),zx+25,Z(6),N,NF,.4);p.R(zx-15,Z(-30),zx+15,Z(0),O,G);p.R(zx-140,Z(-30),zx-15,Z(0),O,G);
+p.R(zx-20,Z(6),zx+20,Z(106),N,NF,.4);p.R(zx-15,Z(6),zx+15,Z(150),N,'#fff',.35);p.P([[zx-55,Z(6)],[zx-20,Z(6)],[zx-20,Z(56)]],N,NF,.35);p.P([[zx-2.5,Z(6)],[zx+2.5,Z(6)],[zx+2.5,Z(56)],[zx-2.5,Z(56)]],N,NF,.25);
+p.C(zx,Z(36),3.2,N,'#fff');p.R(zx+15,Z(11),zx+20,Z(21),N,'#fff');p.R(zx+15,Z(87),zx+24,Z(93),N,N,.2);
+p.V(Z(6),Z(106),zx+20,zx+44,'100');p.V(Z(0),Z(6),zx+25,zx+33,'6');p.V(Z(6),Z(56),zx-55,zx-68,'50');p.H(zx-55,zx-20,Z(6),Z(66),'35');p.H(zx-20,zx+20,Z(106),Z(162),'Ø40');
+p.E(zx,Z(36),zx-62,Z(92),'M6 kilit, z = 36','end');p.E(zx+18,Z(16),zx+62,Z(-44),'kablo Ø10, z = 16','end');p.E(zx+18,Z(90),zx-30,Z(130),'M6 setskur, z = 90','end');
+p.T(zx-50,Z(-62),'altta: ön kiriş (p3) ve boyuna kiriş (p4)','middle',O,2.5);p.T(zx-20,Z(190),'Sancaktan (pruva sağda)','middle','#1b2530',2.8);p.end()}
+
+/* Sekil 6: sehpa */
+{const s=1/2.3;const a=S('f6',182,102,s,56,76);// kictan: x ekseni = y (sancak saga)
+for(const k of[-1,1])a.R(k*100,-30,k*122,0,O,G);a.R(-100,-30,100,0,N,NF,.35);for(const k of[-1,1])a.R(k*45,0,k*75,112,N,NF,.35);
+a.R(-75,112,75,116,N,N,.2);a.R(-8,116,8,120,N,N,.2);
+a.R(-70,-28,70,75,N,'none',.4,'2 1');for(const k of[-1,1])for(const z of[-15,20,65])a.C(k*60,z,3.2,N,'#fff');
+a.R(-16.3,34.5,24.7,55.5,D,'rgba(31,95,139,.12)',.35);a.C(14.5,45,20,N,'none',.35);a.C(14.5,45,14.45,N,'none',.2,'1 .6');a.L(0,45,0,120,N,.5,'1 .6');a.C(14.5,45,1.2,N,N);
+a.H(-60,60,65,86,'120');a.H(-75,75,116,134,'150');a.V(0,112,-75,-92,'112');a.V(0,120,75,92,'120');a.V(0,45,14.5,104,'45');a.H(-100,100,-30,-44,'200');a.H(0,14.5,45,8,'14,5');
+a.T(-10,100,'ip','end',N,2.6);a.T(0,156,'Kıçtan (sancak sağda)','middle','#1b2530',2.8);
+const x0=206;const X=v=>x0+(v+234);
+a.R(X(-249),-30,X(-219),0,N,NF,.35);a.R(X(-249),0,X(-219),112,N,NF,.35);a.R(X(-253),-28,X(-249),75,N,N,.2);a.R(X(-219),-28,X(-215),72,N,N,.2);a.R(X(-249),112,X(-219),116,N,N,.2);a.R(X(-237),116,X(-231),120,N,N,.2);
+a.R(X(-285),35,X(-246),55,D,'rgba(31,95,139,.12)',.35);a.R(X(-244),25,X(-224),65,N,'#fff',.35);a.L(X(-234),45,X(-234),140,N,.4,'1 .6');a.L(X(-290),45,X(-215),45,'#888',.15,'3 1 .5 1');
+a.H(X(-249),X(-219),-30,-44,'30');a.H(X(-244),X(-224),65,84,'20');
+a.E(X(-265),50,X(-290),100,'servo','end');a.E(X(-230),60,X(-190),92,'tambur Ø40');a.E(X(-234),118,X(-190),118,'halka, z = 120');a.E(X(-217),10,X(-190),30,'ön lama');a.E(X(-251),-10,X(-275),-18,'servo plakası','end');
+a.T(X(-240),156,'Sancaktan (pruva sağda)','middle','#1b2530',2.8);a.end()}
+
+/* Sekil 7: yelken + kavis tablosu */
+{const s=1/10.5;const a=S('f7',182,156,s,110,145);const kv=t=>t<.45?10*(1-((.45-t)/.45)**2):10*(1-((t-.45)/.55)**2);
+let l=[];for(let i=0;i<=40;i++)l.push([kv(i/40)*4,1430*i/40]);a.P([[-700,0],...l],N,'rgba(192,57,43,.06)',.4);a.L(0,0,0,1430,'#888',.2,'3 1 .5 1');
+a.P([[-55,30],[-55,1430-112]],N,'none',.25,false,'1.5 1');
+const arc=(cx,cy,g0,g1)=>{let q=[];for(let i=0;i<=20;i++){const g=(g0+(g1-g0)*i/20)*Math.PI/180;q.push([cx+120*Math.cos(g),cy+120*Math.sin(g)])}a.P(q,O,'none',.25,false)};
+arc(0,0,90,180);arc(-700,0,0,63.9);arc(0,1430,243.9,270);
+a.C(-18,14,4,N,'#fff');a.C(-665,14,4,N,'#fff');a.C(-14,1385,4,N,'#fff');
+a.H(-700,0,0,-70,'alt kenar 700');a.V(0,1430,0,330,'ön kenar 1430');a.T(-370,760,'arka kenar 1592, düz','end',D,2.7);
+a.E(-55,500,-330,500,'direk cebi, 55 mm','end');a.E(35,640,90,640,'kavis 10 mm');a.C(-233.3,476.7,8,N,N);a.T(-233,420,'alan merkezi','middle','#1b2530',2.5,0,1);
+a.T(-14,1430,'tepe','middle','#1b2530',2.6,0,-2);a.T(0,0,'ön alt köşe','start','#1b2530',2.6,3,3);a.T(-700,0,'arka alt köşe','middle','#1b2530',2.6,-4,-3);a.end();
+let h='';for(const t of[0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1])h+=`<tr><td>${Math.round(1430*t)}</td><td>${kv(t).toFixed(1).replace('.',',')}</td></tr>`;document.querySelector('#kavis tbody').insertAdjacentHTML('beforeend',h)}
+</script></body></html>
