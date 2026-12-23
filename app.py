@@ -126,18 +126,23 @@ COL_YR = "#8E44AD"         # dümen yanal kuvveti — MOR
 COL_YH = "#566573"         # gövde yanal kuvveti — GRİ
 
 
+M_PLATFORM = 50.0  # kg, STEP dosyasındaki her şey (ekipten; direk ve yelken HARİÇ)
+M_RIG = 2.4         # kg, direk + bumba + ayak + bağlantı 2.3 (Kişi 2 hesabı) + yelken bezi ≈0.1 (VARSAYIM); tartılınca güncellenecek
+
+
 @dataclass(frozen=True)
 class Params:
     # --- Prototip donanımı: mevcut platformun CAD'i (Sail_Boat_Katamaran_red_v2.STEP) ---
-    # Gövde: 45° V tabanlı, kaide → güverte 200 mm, kesit yarı genişliği 170 mm; pruva planda R≈445 mm yay
-    # (ilk 350 mm), kıçta düz ayna. Su çekimi T'de V kesitin su hattı genişliği = 2T.
+    # Gövde (Kişi 2'nin CAD ölçümü): kesit basit V değil; altta ≈45°, ortada yayılıyor, üstte dik duvar. Kaide → güverte
+    # kenarının altı 200 mm, en 340 mm. CAD'den 50 kg'da: T = 139 mm, su hattı eni 324 mm, Cb = 0.503, ıslak alan 0.92 m².
     L: float = 1.10            # m, gövde boyu (CAD: pruva ucu → ayna 1.10 m; flanşla 1.13 m) ≈ su hattı boyu
-    mass: float = 25.0         # kg — VARSAYIM: platform henüz tartılmadı → su çekimi, ıslak alan, doğrultucu moment
+    mass: float = M_PLATFORM + M_RIG  # kg, toplam → su çekimi, ıslak alan, doğrultucu moment
     hull_sep: float = 0.58     # m, gövde eksenleri arası (CAD)
     zeta_deg: float = 45.0     # [J13] Eq.(12) close-hauled açısı
     # --- VARSAYIMLAR (makalelerde yok) ---
-    hull_B: float = 0.22       # m, tek gövde su hattı genişliği (CAD V kesiti, 25 kg'da T≈108 mm → 2T≈0.22 m)
-    Cb: float = 0.48           # blok katsayısı (CAD geometrisinden: 25 kg'da ∇/(L·B·T) ≈ 0.48)
+    hull_B: float = 0.326      # m, tek gövde su hattı genişliği (CAD: 50 kg'da 0.324; 52.4 kg için tahmin)
+    Cb: float = 0.513          # blok katsayısı (52.4 kg'da T ≈ 142 mm verecek değer; CAD'de 50 kg'da 0.503)
+    hull_vol: float = 0.0453   # m³, TEK gövdenin kaide → güverte kenarının altı hacmi (CAD'den hesaplandı, 200 mm)
     form_k: float = 0.20       # form faktörü (1+k)
     C_R: float = 0.004         # artık (dalga) direnç katsayısı — sabit kabul
     A_wing: float = 0.59       # m², sert kanat alanı (0.45 m kord × 1.3 m)
@@ -148,8 +153,8 @@ class Params:
     CN_plate: float = 1.25     # sonlu düz levha normal kuvvet katsayısı (α=90°)
     CLa_hull: float = 1.5      # 1/rad, gövde yanal kaldırma eğimi (düşük AR)
     AR_hull: float = 0.5       # gövde efektif açıklık oranı (indüklenmiş direnç)
-    A_rud: float = 0.027       # m², merkezi dümen alanı (CAD pala 220×130 mm, ~210 mm'si su altında)
-    AR_rud: float = 1.6        # dümen açıklık oranı (CAD: 0.21 m açıklık / 0.13 m kord)
+    A_rud: float = 0.0286      # m², merkezi dümen alanı (CAD pala 220×130 mm; 52.4 kg'da tamamı su altında)
+    AR_rud: float = 1.7        # dümen açıklık oranı (CAD: 0.22 m açıklık / 0.13 m kord)
     rud_stall: float = 20.0    # °, dümen tutunma kaybı
     x_mast: float = 0.12       # m, direk konumu (merkezin önü +)
     x_CLR: float = 0.00        # m, gövdelerin yanal direnç merkezi (merkezin önü +)
@@ -208,8 +213,11 @@ class Params:
         return self.m22 * self.L ** 2 / 12
 
     @property
-    def righting_moment(self):  # rüzgarüstü gövde suyu terk ettiği an: m·g·(b/2)
-        return self.mass * G * self.hull_sep / 2
+    def righting_moment(self):
+        # Rüzgarüstü gövde suyu terk ettiği an m·g·(b/2). Ancak rüzgaraltı gövde en çok güverteye kadar
+        # batabilir: hacmi tüm kütleyi taşımaya yetmiyorsa sınır, güvertesinin suya girdiği andır.
+        lee = min(self.mass, RHO_WATER * self.hull_vol)          # rüzgaraltı gövdenin taşıyabildiği kütle
+        return max(0.0, 2 * lee - self.mass) * G * self.hull_sep / 2
 
 
 # ----------------------------------------------------------------------------
@@ -1599,7 +1607,7 @@ def drive_page(sail_type, tws_kt, trim_auto, trim_manual, p):
 PARAM_GROUPS = (
     ("Tekne boyutları", (
         ("L", "Boy L (m)", 0.5, 5.0, 0.05, None, None),
-        ("mass", "Kütle (kg)", 1.0, 200.0, 1.0, None, None),
+        ("mass", "Toplam kütle (kg)", 1.0, 200.0, 0.5, None, "50 kg tekne + 2,4 kg direk, bumba ve yelken (hesap)."),
         ("hull_sep", "Gövde aralığı (m)", 0.2, 2.0, 0.05, None, "İki gövdenin eksenleri arası."),
         ("hull_B", "Gövde genişliği B (m)", 0.05, 0.6, 0.01, None, "Tek gövdenin su hattı genişliği."),
         ("Cb", "Blok katsayısı Cb", 0.2, 0.8, 0.01, None, "Gövde dolgunluğu: su altı hacmi / (L·B·T)."))),
@@ -1856,7 +1864,7 @@ def cockpit_page(heading, delta_r, horizon, sail_type, tws_kt, trim_auto, trim_m
         if eq["capsize"]:
             chips.append(_chip("⛔ Devrilme riski", "#EF4444",
                                f"Yatırma momenti {eq['HM']:.0f} N·m > doğrultucu moment {eq['RM']:.0f} N·m "
-                               "(m·g·b/2). Rüzgarüstü gövde kalkar; statik sonuç geçersiz."))
+                               "Rüzgarüstü gövde kalkar ya da rüzgaraltı güverte suya girer; statik sonuç geçersiz."))
         elif eq["HM"] > 0.7 * eq["RM"]:
             chips.append(_chip(f"⚠ Yatırma %{100 * eq['HM'] / eq['RM']:.0f}", "#F59E0B",
                                "Yatırma momenti doğrultucu momente yaklaşıyor; rüzgarüstü gövde hafif."))
@@ -1940,7 +1948,7 @@ def cockpit_page(heading, delta_r, horizon, sail_type, tws_kt, trim_auto, trim_m
             st.caption(
                 "Morge et al. 2022 Eq.(1)-(2): görünür rüzgar. Jaulin & Le Bars 2013 Eq.(11): kardioid trim, "
                 "dümen işareti; Eq.(12) ζ yalnız referans. Ölü açı kuvvet dengesinden. Fossen 3-DOF (ek kütle, "
-                "Munk), şerit teorisi, ITTC-1957, Mumford ıslak alan, m·g·b/2 doğrultucu moment. Kanatta ters "
+                "Munk), şerit teorisi, ITTC-1957, Mumford ıslak alan, gövde hacmiyle sınırlı m·g·b/2 doğrultucu moment. Kanatta ters "
                 "akış (firar kenarı önde) ek sürüklemesi: NACA 0012 ölçümü, Sheldahl & Klimas 1981 "
                 "(SAND80-2114) Tablo 2, Re 360k. VARSAYIM: "
                 "CL/CD eğrileri, C_R, CD·A, gövde eğimi, direk/CLR konumu, dümen alanı. Munk momenti teorik değerinde (k = 1).")
