@@ -8,9 +8,9 @@ const SIM = (() => {
   const D2R = Math.PI / 180.0, R2D = 180.0 / Math.PI;
   const REV_A = [0, 5, 10, 15, 20, 25, 90];                         // ters akış ΔCD (Sheldahl & Klimas 1981, Tablo 2)
   const REV_DCD = [0.0171, 0.0437, 0.1216, 0.0400, 0.0230, 0.0, 0.0];
-  const SOFT_A = [8, 15, 22, 30, 45, 60, 90];
-  const SOFT_CL = [0.00, 1.15, 1.40, 1.30, 1.00, 0.65, 0.0];
-  const SOFT_CD = [0.10, 0.15, 0.25, 0.40, 0.75, 1.00, 1.25];
+  const SOFT_A = [8, 12, 15, 18, 21, 24, 46, 74, 90];               // kaynaklar: app.py _SOFT_A üstündeki not
+  const SOFT_CL = [0.00, 1.03, 1.19, 1.22, 1.17, 1.02, 0.93, 0.39, 0.0];
+  const SOFT_CD = [0.10, 0.17, 0.24, 0.30, 0.37, 0.51, 0.97, 1.32, 1.34];
 
   const pymod = (a, b) => { let m = a % b; if (m !== 0 && (m < 0) !== (b < 0)) m += b; return m; };   // Python %
   const wrap180 = a => pymod(a + 180.0, 360.0) - 180.0;

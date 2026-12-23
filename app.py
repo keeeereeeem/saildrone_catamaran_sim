@@ -169,7 +169,7 @@ class Params:
     #                            etkisidir; ≠1 yapmak ek kütle Coriolis terimleriyle dengeyi bozup enerji üretir/yok
     #                            eder. Viskoz etki ayrı bir kıç kuvvetidir (MIT 2.154 ders 8) → x_CLR ile ayarlanır.
     CDA_windage: float = 0.16  # m², su üstü yapı sürükleme alanı CD·A (gövde+kiriş+direk+kutu)
-    h_CE: float = 0.90         # m, yelken basınç merkezi ↔ yanal direnç merkezi kolu (v1: bumba ekseni iskeletin 220 mm üstünde)
+    h_CE: float = 0.91         # m, yelken basınç merkezi (v1: iskeletin 709 mm üstünde) ↔ yanal direnç merkezi (T/2) kolu
 
     def mast_x(self, sail_type):   # seçili yelkenin direk konumu
         return self.x_mast_wing if sail_type == "wing" else self.x_mast
@@ -321,9 +321,15 @@ def friction_coeff(V, p):
 # ----------------------------------------------------------------------------
 _REV_A = [0, 5, 10, 15, 20, 25, 90]                    # ters akışta etkin açı (°) = 180 − α
 _REV_DCD = [0.0171, 0.0437, 0.1216, 0.0400, 0.0230, 0.0, 0.0]   # Sheldahl Tablo 2: CD(180−a) − CD(a), Re 360k
-_SOFT_A = [8, 15, 22, 30, 45, 60, 90]                 # ° (VARSAYIM: tipik bez yelken eğrisi şekli)
-_SOFT_CL = [0.00, 1.15, 1.40, 1.30, 1.00, 0.65, 0.0]
-_SOFT_CD = [0.10, 0.15, 0.25, 0.40, 0.75, 1.00, 1.25]
+# Bez yelken (ayrıntı ve kaynaklar: detay/yelken/yelken_boyutlandirma.md §3)
+#   12–24°: tek yelken rüzgar tüneli ölçümü (Mok ve ark. 2023, Ocean Eng. 289:116295; açıklık oranı 3.36;
+#           noktalar Zhang ve ark. 2025, arXiv:2501.13254 Şekil 8a-b'den okundu).
+#   46–90°: ORC VPP 2026 ana yelken tablosu (AWA 120/150/180°); hücum açısı α = atan(CD/CL) ile HESAPLANDI
+#           (ayrılmış akışta kuvvet yelkene dik kabulü).
+#   8° (çırpma eşiği, CL = 0, CD = 0.10): VARSAYIM.
+_SOFT_A = [8, 12, 15, 18, 21, 24, 46, 74, 90]
+_SOFT_CL = [0.00, 1.03, 1.19, 1.22, 1.17, 1.02, 0.93, 0.39, 0.0]
+_SOFT_CD = [0.10, 0.17, 0.24, 0.30, 0.37, 0.51, 0.97, 1.32, 1.34]
 
 
 def _smoothstep(t):
