@@ -21,8 +21,8 @@ KGCM = 0.0980665            # 1 kg.cm = 0.0980665 N.m
 @dataclass(frozen=True)
 class Iskota:
     d: float = 0.50         # m, ipin bumbadaki yeri (direkten)              - Kişi 2'nin B önerisi
-    a: float = 0.50         # m, makaranın direğe uzaklığı (yeni 200 mm kiriş) - Kişi 2'nin B önerisi
-    h: float = 0.10         # m, bumba ile makara arası yükseklik (Kişi 2'nin gerilme tablosundan geri hesap)
+    a: float = 0.50         # m, ıskota halkasının direğe uzaklığı (yeni 200 mm kiriş) - Kişi 2'nin B önerisi
+    h: float = 0.085        # m, halka (z = 120 mm) ile bumbadaki göz (z = 205 mm) arası - CAD paketi C
     delta_min: float = 5.0  # derece, en sıkı trim
     delta_max: float = 90.0 # derece, tam açık
     turns: float = 6.8      # tambur turu (7 turluk vinç servosu, sınırın biraz altında)

@@ -1,6 +1,6 @@
 # Iskota, vinç servosu ve rüzgâr sensörü (Kişi 3, Aşama 1)
 
-23.12.2026 – yelken v0 (0,50 m²; ön kenar 1,43 m, alt kenar 0,70 m) ve Kişi 2'nin **B ıskota düzeni** ile.
+23.12.2026 – yelken v1 (0,50 m²; ön kenar 1,43 m, alt kenar 0,70 m) ve **B ıskota düzeni** ile. Montaj ölçüleri: `detay/cad/CAD_Cizim_Paketi_v1.pdf`.
 İşaretler: **[Ö]** ölçüldü, **[H]** hesaplandı, **[V]** varsayım, **[S]** satıcı/üretici sayfası, **[A]** yalnızca arama sonucunda görüldü; sayfa açılıp doğrulanmadı.
 
 ## Öneri
@@ -9,9 +9,9 @@
 |---|---|---|
 | Vinç servosu | Kingmax 22HV sınıfı, 7 turluk yelken vinci | Teknik föyden tork, hız ve su geçirmezlik doğrulanacak |
 | Yedek seçenek | goBILDA 2000-0025-0502, 5 tur | Su geçirmez kutu ve mil keçesi gerekir |
-| Tambur | İp merkezine çapı ≈28 mm, 6,8 tur | Yerli tambur 55 cm sarıyor; bize 61 cm gerekiyor |
+| Tambur | İp merkezine çapı 28,9 mm, 6,8 tur | Yerli tambur 55 cm sarıyor; bize 62 cm gerekiyor |
 | Rüzgâr sensörü | Direk başında AS5600'lü rüzgâr gülü; bütçe yeterse Calypso ULP | Bütçe kararı |
-| Dümen servosu | MG996R yerine daha güçlü servo | Takılı servonun modeli kontrol edilecek |
+| Dümen servosu | CAD'deki kol oranıyla MG996R yetiyor (bölüm 5) | Takılı servonun modeli ve kol boyları kontrol edilecek |
 
 ## 1. Iskota kuvveti ve sarılacak ip
 
@@ -21,15 +21,16 @@ Bumba momenti `M = F_N · 0,35 · 0,70 m`; ip kuvveti `T = M / k(δ)`:
     l(δ) = √(d² + a² − 2·d·a·cos δ + h²)      ip boyu
     k(δ) = d·a·sin δ / l(δ)                   moment kolu
 
-B düzeni: d = a = 0,50 m, h = 0,10 m (h, Kişi 2'nin gerilme tablosundan geri hesaplandı).
-Bu bağımsız hesap Kişi 2'nin A ve B tablolarındaki sekiz değerin hepsini ±%5 içinde veriyor (`tests/test_iskota.py`).
+Düzen: d = a = 0,50 m, h = 0,085 m (halka z = 120 mm, bumbadaki göz z = 205 mm).
+Aynı hesap h = 0,10 m alınınca Kişi 2'nin A ve B tablolarındaki sekiz değerin hepsini ±%5 içinde veriyor (`tests/test_iskota.py`).
 
 | Durum | F_N | En büyük ip kuvveti (bumba 5°) |
 |---|---|---|
-| 15 kt rüzgâr, 45° seyir (görünür rüzgâr 17 kt) [H] | 33 N | 40 N |
-| 25 kt hamle, tekne duruyor [H] | 71 N | 87 N |
+| 15 kt rüzgâr, 45° seyir (görünür rüzgâr 17 kt) [H] | 33 N | 35 N |
+| 25 kt hamle, tekne duruyor [H] | 72 N | 77 N |
+| 25 kt hamle, tekne 3 kt gidiyor [H] | 85 N | 91 N |
 
-Sarılacak ip 5–90° için **0,61 m** [H]. A düzeninde (330 mm) ip 0,37 m'ye iner ama kuvvet 189 N'a çıkar. Bu yüzden B öneriliyor.
+Halkadaki sürtünme (µ = 0,2 [V]) bu kuvveti vinçte yaklaşık %10 artırır. Sarılacak ip 5–90° için **0,62 m** [H]. A düzeninde (330 mm) ip 0,37 m'ye iner ama kuvvet 189 N'a çıkar. Bu yüzden B öneriliyor.
 
 ## 2. Vinç servosu
 
@@ -37,11 +38,11 @@ Gereken tork = ip kuvveti × tambur yarıçapı. Emniyet payı = durma torku / g
 
 | Servo | Durma torku | Tur | Tambur yarıçapı | 15 kt payı | 25 kt payı | Ağırlık | Fiyat |
 |---|---|---|---|---|---|---|---|
-| **Kingmax HV yelken vinci (RAKM22HV)** | 24 kg·cm, 8,4 V [A] | 7 [A] | 14,2 mm | 4,1 | 1,9 | 68 g [A] | 86,80 € [A] |
-| goBILDA 2000-0025-0502 | 25,2 kg·cm, 7,4 V [S] | 5 [S] | 21,4 mm | 2,9 | 1,3 | 64 g [S] | 49,99 $ [S] |
-| Hitec HS-785HB | 13,2 kg·cm [S] | 2826° (≈7,8) [S] | 14,2 mm | 2,3 | 1,1 | 110 g [S] | 56,99 $ [S] |
+| **Kingmax HV yelken vinci (RAKM22HV)** | 24 kg·cm, 8,4 V [A] | 7 [A] | 14,4 mm | 4,2 | 1,9 | 68 g [A] | 86,80 € [A] |
+| goBILDA 2000-0025-0502 | 25,2 kg·cm, 7,4 V [S] | 5 [S] | 21,8 mm | 2,9 | 1,3 | 64 g [S] | 49,99 $ [S] |
+| Hitec HS-785HB | 13,2 kg·cm [S] | 2826° (≈7,8) [S] | 14,4 mm | 2,3 | 1,1 | 110 g [S] | 56,99 $ [S] |
 
-- **Kingmax neden önde:** çok tur küçük tambur, o da az tork demek. Bir satıcı 22 kg·cm yazıyor; o değerle 25 kt payı 1,8 olur.
+- **Kingmax neden önde:** çok tur küçük tambur, o da az tork demek. Bir satıcı 22 kg·cm yazıyor; o değerle 25 kt payı 1,8 olur. Tekne 3 kt giderken (85 N) Kingmax'ın payı 1,6'dır.
 - **Su geçirmezlik:** Kingmax satıcı başlıklarında "waterproof" geçiyor [A], IP sınıfı doğrulanmadı. goBILDA sayfasında koruma sınıfı yok [S].
 - **Hız:** goBILDA yüksüz 0,17 s/60° [S]; 4,5 tur ≈4,6 s [H]. Kingmax hızı bulunamadı. Tramolada ıskota tam boşaltılmadığı için bu süre kabul edilebilir [V].
 - **Kural:** 15 kt üstünde ıskota boşaltılmalı. 25 kt değeri yelken gergin kalırsa oluşan en kötü durumdur.
@@ -53,8 +54,8 @@ Gereken tork = ip kuvveti × tambur yarıçapı. Emniyet payı = durma torku / g
 
 | En büyük bumba açısı | 5° | 10° | 20° | 30° | 45° | 60° | 75° | 90° |
 |---|---|---|---|---|---|---|---|---|
-| Salınan ip [H] | 0 | 2 cm | 9 cm | 17 cm | 29 cm | 40 cm | 51 cm | 61 cm |
-| PWM (µs) [V] | 550 | 620 | 822 | 1051 | 1402 | 1742 | 2061 | 2350 |
+| Salınan ip [H] | 0 | 3 cm | 10 cm | 18 cm | 30 cm | 41 cm | 52 cm | 62 cm |
+| PWM (µs) [V] | 550 | 626 | 835 | 1066 | 1415 | 1752 | 2065 | 2350 |
 
 Iskota yalnızca çeker: servo bumbanın **en fazla** ne kadar açılacağını belirler, açıya rüzgâr getirir. Simülasyondaki ip modeli de böyle.
 PWM uçları (550 ve 2350 µs) servo gelince ölçülüp düzeltilecek.
@@ -70,26 +71,28 @@ PWM uçları (550 ve 2350 µs) servo gelince ölçülüp düzeltilecek.
 - **ArduPilot kullanılırsa:** analog rüzgâr gülü ve NMEA 0183 destekleniyor; NMEA sayfasında adı geçen tek model Calypso Wired Standard.
 - **Direk eğilir:** gerçek yön, IMU'nun yatma ve dönme verisiyle düzeltilmeli.
 
-## 5. Dümen servosu uyarısı
+## 5. Dümen servosu
 
-CAD'de MG996R var; pala tümüyle milin arkasında (dengesiz) [Ö, Kişi 2]. MG996R durma torku 6 V'ta 11 kg·cm [S/A].
-Mil torku, simülasyondaki dümen katsayılarıyla, bağlantı 1:1 ve basınç merkezi kordun %25'inde (35°'de %40'ında) alınarak [V]:
+**Düzeltme:** ilk hesap servo kolu ile dümen kolunu eşit saymıştı. Montaj dosyasında servo kolu 31,0 mm, dümen kolu 55,0 mm [Ö]. Bu oran servoya gelen torku yaklaşık yarıya indiriyor.
+Pala tümüyle milin arkasında (dengesiz) [Ö]. CAD'deki servo MG996R; durma torku 6 V'ta 11 kg·cm [S/A].
+Milin torku simülasyondaki dümen katsayılarıyla, basınç merkezi kordun %25'inde alınarak hesaplandı [V]; servo torku kol oranıyla çarpıldı:
 
-| Tekne hızı | 10° | 20° | 35° |
-|---|---|---|---|
-| 2,0 kt | 2,5 | 5,1 | 5,8 kg·cm |
-| 2,5 kt | 4,0 | 8,0 | 9,0 kg·cm |
-| 3,0 kt | 5,7 | 11,5 | 13,0 kg·cm |
-| 3,5 kt | 7,8 | 15,7 | 17,7 kg·cm |
+| Tekne hızı | Mil, 10° | Mil, 20° | Servo, 10° | Servo, 20° |
+|---|---|---|---|---|
+| 2,0 kt | 2,5 | 5,1 | 1,4 | 2,4 kg·cm |
+| 2,5 kt | 4,0 | 8,0 | 2,2 | 3,8 kg·cm |
+| 3,0 kt | 5,7 | 11,5 | 3,1 | 5,5 kg·cm |
+| 3,5 kt | 7,8 | 15,7 | 4,2 | 7,5 kg·cm |
 
-Simülasyonda 0,50 m² yelken 10 kt rüzgârda 3,0 kt hıza çıkıyor; orada 20° üstü dümen MG996R'nin sınırını aşar.
-**Öneri:** ≥25 kg·cm su geçirmez servo ya da mili kordun yaklaşık %20 gerisine alan dengeli pala (Kişi 2 ile karar).
+- MG996R 3 kt'ta 20° dümende yaklaşık 2 kat paylı; değiştirmek şart değil. Su geçirmezliği ve modelin gerçekten MG996R olduğu kontrol edilmeli.
+- **Dümen açısı sınırlı:** bu kollarla servo ±60° dönünce dümen yaklaşık ±29° döner; geometrik sınır 34°. Simülasyondaki ±35° sınırı gerçekte ulaşılamıyor; tramola yazılırken 29° alınmalı.
 
 ## 6. Montaj ölçüleri
 
-- Makara: direğin 500 mm gerisinde, yeni 200 mm sigma kirişte (Kişi 2, B düzeni). İp bumbaya direkten 500 mm uzakta bağlanır.
-- Vinç: tambur ekseni ip çıkışına dik; ip tambura makaradan düz gelmeli. Tambur genişliği 7 sarım için, 1,5 mm iple en az 12 mm [H].
-- Sensör: direk başında, yelkenin üst köşesinden yukarıda. Kablo Ø30×2 borunun içinden iner; kabloda iki uçta su damlatma kıvrımı bırakılır.
+- Halka: direğin 500 mm gerisinde (x = −234 mm), iskeletin 120 mm üstünde. Yeni 200 mm sigma kiriş ve iki dikme üzerinde durur.
+- Vinç: tambur halkanın tam altında; mil ekseni z = 45 mm, y = +14,5 mm. İp düşey çıkar, ayrı makara gerekmez.
+- Tambur: 8 oluk, 2 mm adım, iç genişlik 16 mm [H].
+- Sensör: direk başında, yelkenin üst köşesinden yukarıda. Kablo Ø30×2 borunun içinden iner ve dipteki Ø10 delikten çıkar.
 
 ## Kaynaklar
 

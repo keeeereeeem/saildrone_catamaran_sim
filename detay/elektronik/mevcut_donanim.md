@@ -21,8 +21,8 @@ Elektronik sıfırdan tasarlanmayacak. Yelken için eklenecekler: **ıskota vin�
 
 - Motor borusu direğin 445 mm arkasında, üstü iskeletten 39 mm yüksek.
 - Bumba ekseni iskeletin 170 mm üstünde, borusu Ø20 mm. Aradaki boşluk 170 − 10 − 39 = **121 mm**; bumba serbest geçer.
-- Motor yukarı çekilirse borusu da yükselir. 20 mm pay bırakmak için boru iskeletin en çok 140 mm üstünde olabilir;
-  yani motor bumba takılıyken **en çok 101 mm** yukarı çekilebilir.
+- Motor yukarı çekilirse borusu da yükselir. 20 mm pay bırakmak için boru iskeletin en çok 190 mm üstünde olabilir (bumba altı v1'de 210 mm);
+  yani motor bumba takılıyken **en çok 151 mm** yukarı çekilebilir.
 
 Motor suda kalırsa tekneyi yavaşlatır. Kişi 1'in hesabı (yeni C_L/C_D eğrisi, 0,50 m² yelken, 10 kt rüzgâr;
 motorun sürükleme alanı varsayım, ölçülmedi):
