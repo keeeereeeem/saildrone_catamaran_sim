@@ -46,6 +46,6 @@ def test_drum_covers_full_travel():
 ])
 def test_tension_matches_mechanical_table(da, expected):
     """Kişi 2'nin ortak plandaki gerilme tablosu (25 kt, 72 N yelken kuvveti) bağımsız hesapla ±%5 tutmalı."""
-    g = iskota.Iskota(d=da, a=da)
+    g = iskota.Iskota(d=da, a=da, h=0.10)      # tablo 100 mm yükseklik farkı içindi; yeni düzende 85 mm
     for delta, t in expected.items():
         assert g.tension(72.0, delta) == pytest.approx(t, rel=0.05)

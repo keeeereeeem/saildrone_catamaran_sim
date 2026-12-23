@@ -22,10 +22,12 @@ P = app.Params()
 # Bazı dinamik testlerin zaman/açı aralıkları bu tekneye göre kalibre edildi; sınadıkları MANTIK (rota tutarlılığı,
 # ölü açıda takılma algılama, dümen dengesi) tekne boyutundan bağımsız olduğu için o testler bu tekneyle çalışır.
 # Gerçek platformun (1.10 m) aynı manevralardaki davranışı ayrıca "Gerçek platform" bölümünde sınanır.
-P_REF = replace(P, mass=25.0, L=1.80, hull_sep=0.80, hull_B=0.18, Cb=0.45, A_rud=0.02, AR_rud=2.0)
+# Yelken v1'den önceki donanım; aşağıdaki iki eski tekne bununla kalibre edildi.
+ESKI_YELKEN = dict(A_soft=0.75, boom_len=0.55, x_mast=0.12, h_CE=0.75)
+P_REF = replace(P, mass=25.0, L=1.80, hull_sep=0.80, hull_B=0.18, Cb=0.45, A_rud=0.02, AR_rud=2.0, **ESKI_YELKEN)
 # Gerçek platform, 25 kg varsayılırken (50 kg bilgisi gelmeden önce). Aşağıda P_25 kullanan testlerin zaman/açı aralıkları
 # bu ağırlığa göre kalibre edildi; 50 kg'da tekne ölü açıya daha kolay takılıyor (kanat da dahil).
-P_25 = replace(P, mass=25.0, hull_B=0.22, Cb=0.48, A_rud=0.027, AR_rud=1.6)
+P_25 = replace(P, mass=25.0, hull_B=0.22, Cb=0.48, A_rud=0.027, AR_rud=1.6, **ESKI_YELKEN)
 KT = app.KT2MS
 SAILS = ("wing", "soft")
 
@@ -449,7 +451,8 @@ def test_rudder_zero_soft_rounds_up_into_irons():
     """Dümen 0, optimum trim: bez yelken (weather helm) rüzgara döner ve ölü açıda kalır.
     Düz rota için gereken dümen pozitif (boca yönü) olmalı."""
     lim = app.nogo_limit(10, "soft", P)
-    assert path(90, sail="soft", horizon=60)[-1, 4] < lim
+    # Tekne rüzgarı geçip öbür yanda da takılabilir (v1'de 334° = -26°); bu yüzden rüzgara göre MUTLAK açıya bakılır.
+    assert abs(app.wrap180(path(90, sail="soft", horizon=60)[-1, 4])) < lim
     assert eq(90, sail="soft")["d_bal"] > 0
     assert abs(eq(90, sail="soft", dr=eq(90, sail="soft", p=P_25)["d_bal"], p=P_25)["r"]) < 0.05
 
