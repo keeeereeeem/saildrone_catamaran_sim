@@ -87,7 +87,7 @@ def test_in_irons_drifts_backward_downwind(sail):
 # 2) Yön / işaret doğruluğu
 # ----------------------------------------------------------------------------
 @pytest.mark.parametrize("sail", SAILS)
-@pytest.mark.parametrize("h", (45, 60, 90, 120, 150))
+@pytest.mark.parametrize("h", (50, 60, 90, 120, 150))      # 45°, dümensiz bez yelkenin ölü açısında (≈45.3°)
 def test_port_starboard_mirror_symmetry(sail, h):
     """θ ve 360−θ aynalı olmalı: hız aynı, yanal kuvvet/drift ters işaretli."""
     a, b = eq(h, sail=sail), eq(360 - h, sail=sail)
@@ -232,10 +232,10 @@ def _badge(at):
 
 
 def test_ui_badge_shows_trap():
-    """Arayüz: bez yelken, pruva 90°, dümen −20° → sağ üst rozet ÖLÜ AÇIDA KALDI; kanatta APAZ kalır."""
+    """Arayüz: bez yelken, pruva 90°, dümen −15° → sağ üst rozet ÖLÜ AÇIDA KALDI; kanatta APAZ kalır."""
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(os.path.join(os.path.dirname(app.__file__), "app.py"), default_timeout=180).run()
-    at.slider[1].set_value(-20).run()
+    at.slider[1].set_value(-15).run()               # -20°de dümen tutunma kaybına girer, rozet YOL YOK olur
     assert "APAZ" in _badge(at)                     # kanat: girip çıkıyor → başlangıç durumu
     at.button[1].click().run()                      # Bez Yelken
     b = _badge(at)
@@ -247,9 +247,9 @@ def test_ui_number_box_and_slider_stay_in_sync():
     """Arayüz: kutuya yazılan değer kaydırıcıya ve hesaba geçer; kaydırıcı da kutuyu günceller."""
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(os.path.join(os.path.dirname(app.__file__), "app.py"), default_timeout=180).run()
-    at.number_input(key="heading__n").set_value(45).run()
-    assert at.slider(key="heading__s").value == 45
-    assert "ORSA" in _badge(at)
+    at.number_input(key="heading__n").set_value(60).run()     # 52 kg'da kanat 45°'de dümensiz ölü açıya takılıyor
+    assert at.slider(key="heading__s").value == 60
+    assert "DAR APAZ" in _badge(at)
     at.slider(key="tws__s").set_value(15).run()
     assert at.number_input(key="tws__n").value == 15
     assert not at.exception
@@ -264,8 +264,8 @@ def test_route_eom_identical_to_predict_path(sail, dr):
     h, T, dt = 90.0, 10.0, 0.025
     ref = app.predict_path(h, 10, dr, "opt", 0, sail, P, T)[0]
     e = app.solve_equilibrium(h, 10, dr, "opt", 0, sail, P)
-    lam = math.radians(e["lam"])
-    st = np.array([0.0, 0.0, h, e["V"] * math.cos(lam), e["V"] * math.sin(lam), math.radians(e["r"])])
+    lam = math.radians(e["lam"]) if e["V"] > 0 else 0.0      # denge yoksa predict_path da durgun başlar
+    st = np.array([0.0, 0.0, h, e["V"] * math.cos(lam), e["V"] * math.sin(lam), math.radians(e["r"]) if e["V"] > 0 else 0.0])
     f = lambda s: app._route_deriv(s, math.radians(dr), 10, "opt", 0, sail, P)[0]
     rows = []
     for k in range(1, int(round(T / dt)) + 1):
@@ -452,7 +452,8 @@ def test_rudder_zero_soft_rounds_up_into_irons():
     Düz rota için gereken dümen pozitif (boca yönü) olmalı."""
     lim = app.nogo_limit(10, "soft", P)
     # Tekne rüzgarı geçip öbür yanda da takılabilir (v1'de 334° = -26°); bu yüzden rüzgara göre MUTLAK açıya bakılır.
-    assert abs(app.wrap180(path(90, sail="soft", horizon=60)[-1, 4])) < lim
+    late = app.wrap180(path(90, sail="soft", horizon=60)[-40:, 4])       # son 10 s
+    assert np.abs(late).max() < lim
     assert eq(90, sail="soft")["d_bal"] > 0
     assert abs(eq(90, sail="soft", dr=eq(90, sail="soft", p=P_25)["d_bal"], p=P_25)["r"]) < 0.05
 
@@ -553,6 +554,13 @@ def test_platform_hydrostatics_match_cad_geometry():
     assert P.righting_moment == pytest.approx((2 * 45.3 - 52.4) * 9.81 * 0.29, rel=1e-6)
     light = replace(P, mass=25.0)                               # gövde hacmi yetiyorsa klasik m·g·b/2
     assert light.righting_moment == pytest.approx(25 * 9.81 * 0.29, rel=1e-6)
+
+
+def test_soft_sail_dimensions_consistent():
+    """Alan = ön kenar × alt kenar / 2 ve h_CE aynı üçgenden: ön kenar 1.43 m, alt kenar 0.70 m, yelken altı z = 0.232 m."""
+    luff = 2 * P.A_soft / P.boom_len
+    assert luff == pytest.approx(1.43, abs=0.01)
+    assert P.h_CE == pytest.approx(0.232 + luff / 3 + 0.270 - P.draft / 2, abs=0.01)
 
 
 @pytest.mark.parametrize("sail", SAILS)
