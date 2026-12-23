@@ -1,7 +1,10 @@
 # Manuel Fizik Testleri
 
 Uygulamada elle yapılacak kontroller. Aksi yazılmadıkça: **rüzgar 10 kt, dümen 0°, otomatik trim açık**.
-Rüzgar her zaman **Kuzeyden (0°)** eser. Beklenen değerler varsayılan model parametreleriyle hesaplandı.
+Rüzgar her zaman **Kuzeyden (0°)** eser.
+
+> **Dikkat:** Aşağıdaki sayılar eski referans tekneyle (1,80 m, 25 kg) hesaplandı. Program artık gerçek platformu (1,10 m, 50 kg + direk ve yelken) kullanıyor;
+> hız, dümen, süre ve devrilme değerleri farklı çıkar. Bu tablolar 50 kg için henüz yenilenmedi.
 
 Otomatik karşılığı: `.venv/Scripts/python -m pytest tests -v`
 
