@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 620" font-family="Segoe UI, Arial, sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<defs><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c0392b"/></marker><marker id="s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#257de0"/></marker></defs>
+<rect x="30" y="250" width="150" height="80" rx="8" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="105.0" y="286.0" text-anchor="middle" font-size="15" font-weight="600" fill="#191919">Batarya</text>
+<text x="105.0" y="304.0" text-anchor="middle" font-size="12.5" fill="#555">beyaz kutular (?)</text>
+<rect x="230" y="250" width="160" height="80" rx="8" fill="#f4f4f4" stroke="#8a8a8a" stroke-width="1.6"/>
+<text x="310.0" y="286.0" text-anchor="middle" font-size="15" font-weight="600" fill="#191919">Devre kesici</text>
+<text x="310.0" y="304.0" text-anchor="middle" font-size="12.5" fill="#555">gri kutu, dağıtım</text>
+<rect x="470" y="40" width="210" height="70" rx="8" fill="#e6f1fd" stroke="#257de0" stroke-width="1.6"/>
+<text x="575.0" y="71.0" text-anchor="middle" font-size="15" font-weight="600" fill="#191919">Regülatör 7,4 V, 5 A</text>
+<text x="575.0" y="89.0" text-anchor="middle" font-size="12.5" fill="#555">yalnız vinç, 5 A sigorta</text>
+<rect x="470" y="170" width="210" height="70" rx="8" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="575.0" y="201.0" text-anchor="middle" font-size="15" font-weight="600" fill="#191919">Regülatör 6 V, 3 A</text>
+<text x="575.0" y="219.0" text-anchor="middle" font-size="12.5" fill="#555">dümen servosu</text>
+<rect x="470" y="300" width="210" height="70" rx="8" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="575.0" y="331.0" text-anchor="middle" font-size="15" font-weight="600" fill="#191919">Kontrol kartı beslemesi</text>
+<text x="575.0" y="349.0" text-anchor="middle" font-size="12.5" fill="#555">5 V</text>
+<rect x="470" y="470" width="210" height="70" rx="8" fill="#f4f4f4" stroke="#8a8a8a" stroke-width="1.6"/>
+<text x="575.0" y="501.0" text-anchor="middle" font-size="15" font-weight="600" fill="#191919">İkaz lambası</text>
+<text x="575.0" y="519.0" text-anchor="middle" font-size="12.5" fill="#555">3 renk</text>
+<rect x="860" y="40" width="210" height="70" rx="8" fill="#e6f1fd" stroke="#257de0" stroke-width="1.6"/>
+<text x="965.0" y="71.0" text-anchor="middle" font-size="15" font-weight="600" fill="#191919">Iskota vinç servosu</text>
+<text x="965.0" y="89.0" text-anchor="middle" font-size="12.5" fill="#555">tepe 3 A</text>
+<rect x="860" y="170" width="210" height="70" rx="8" fill="#f4f4f4" stroke="#8a8a8a" stroke-width="1.6"/>
+<text x="965.0" y="201.0" text-anchor="middle" font-size="15" font-weight="600" fill="#191919">Dümen servosu</text>
+<text x="965.0" y="219.0" text-anchor="middle" font-size="12.5" fill="#555">MG996R (CAD), tepe 2,5 A</text>
+<rect x="860" y="300" width="210" height="90" rx="8" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="965.0" y="332.0" text-anchor="middle" font-size="15" font-weight="600" fill="#191919">Kontrol kartı</text>
+<text x="965.0" y="350.0" text-anchor="middle" font-size="12.5" fill="#555">GNSS, IMU, telsiz bağlı</text>
+<text x="965.0" y="368.0" text-anchor="middle" font-size="12.5" fill="#555">modeli bilinmiyor</text>
+<rect x="860" y="470" width="210" height="90" rx="8" fill="#e6f1fd" stroke="#257de0" stroke-width="1.6"/>
+<text x="965.0" y="502.0" text-anchor="middle" font-size="15" font-weight="600" fill="#191919">Rüzgâr sensörü</text>
+<text x="965.0" y="520.0" text-anchor="middle" font-size="12.5" fill="#555">AS5600, direk başında</text>
+<text x="965.0" y="538.0" text-anchor="middle" font-size="12.5" fill="#555">analog çıkış</text>
+<polyline points="180,290 228,290" fill="none" stroke="#c0392b" stroke-width="2" marker-end="url(#g)"/>
+<polyline points="390,290 430,290 430,75 468,75" fill="none" stroke="#c0392b" stroke-width="2" marker-end="url(#g)"/>
+<polyline points="430,205 468,205" fill="none" stroke="#c0392b" stroke-width="2" marker-end="url(#g)"/>
+<polyline points="430,290 430,335 468,335" fill="none" stroke="#c0392b" stroke-width="2" marker-end="url(#g)"/>
+<polyline points="430,335 430,505 468,505" fill="none" stroke="#c0392b" stroke-width="2" marker-end="url(#g)"/>
+<polyline points="680,75 858,75" fill="none" stroke="#c0392b" stroke-width="2" marker-end="url(#g)"/>
+<text x="730" y="68" text-anchor="middle" font-size="12.5" fill="#191919">7,4 V</text>
+<polyline points="680,205 858,205" fill="none" stroke="#c0392b" stroke-width="2" marker-end="url(#g)"/>
+<text x="730" y="198" text-anchor="middle" font-size="12.5" fill="#191919">6 V</text>
+<polyline points="680,335 858,335" fill="none" stroke="#c0392b" stroke-width="2" marker-end="url(#g)"/>
+<text x="730" y="328" text-anchor="middle" font-size="12.5" fill="#191919">5 V</text>
+<polyline points="890,300 890,242" fill="none" stroke="#257de0" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#s)"/>
+<text x="900" y="275" text-anchor="start" font-size="12.5" fill="#191919">PWM</text>
+<polyline points="1070,330 1088,330 1088,75 1072,75" fill="none" stroke="#257de0" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#s)"/>
+<text x="1080" y="140" text-anchor="end" font-size="12.5" fill="#191919">PWM</text>
+<polyline points="940,470 940,392" fill="none" stroke="#257de0" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#s)"/>
+<text x="930" y="435" text-anchor="end" font-size="12.5" fill="#191919">yön (0,3–3,0 V)</text>
+<polyline points="990,390 990,468" fill="none" stroke="#c0392b" stroke-width="2" marker-end="url(#g)"/>
+<text x="1000" y="435" text-anchor="start" font-size="12.5" fill="#191919">3,3 V</text>
+<polyline points="860,370 780,370 780,505 682,505" fill="none" stroke="#257de0" stroke-width="2" stroke-dasharray="7 4" marker-end="url(#s)"/>
+<text x="732" y="498" text-anchor="middle" font-size="12.5" fill="#191919">röle</text>
+<line x1="30" y1="595" x2="70" y2="595" stroke="#c0392b" stroke-width="2"/><text x="78" y="599" font-size="13" fill="#191919">güç (+)</text>
+<line x1="160" y1="595" x2="200" y2="595" stroke="#257de0" stroke-width="2" stroke-dasharray="7 4"/><text x="208" y="599" font-size="13" fill="#191919">sinyal</text>
+<rect x="290" y="586" width="24" height="16" rx="3" fill="#f4f4f4" stroke="#8a8a8a"/><text x="322" y="599" font-size="13" fill="#191919">teknede var</text>
+<rect x="420" y="586" width="24" height="16" rx="3" fill="#e6f1fd" stroke="#257de0"/><text x="452" y="599" font-size="13" fill="#191919">yeni eklenecek</text>
+<rect x="565" y="586" width="24" height="16" rx="3" fill="#ffffff" stroke="#8a8a8a" stroke-dasharray="5 3"/><text x="597" y="599" font-size="13" fill="#191919">var, modeli ya da gerilimi bilinmiyor</text>
+<text x="30" y="60" font-size="13" fill="#555"><tspan x="30">Bütün eksi uçlar (GND)</tspan><tspan x="30" dy="18">ortak noktada birleşir.</tspan><tspan x="30" dy="18">İtki motoru devrede yok,</tspan><tspan x="30" dy="18">denemede sökülü.</tspan></text>
+</svg>

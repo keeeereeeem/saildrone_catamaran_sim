@@ -44,7 +44,7 @@ Gereken tork = ip kuvveti × tambur yarıçapı. Emniyet payı = durma torku / g
 
 - **Kingmax neden önde:** çok tur küçük tambur, o da az tork demek. Bir satıcı 22 kg·cm yazıyor; o değerle 25 kt payı 1,8 olur. Tekne 3 kt giderken (85 N) Kingmax'ın payı 1,6'dır.
 - **Su geçirmezlik:** Kingmax satıcı başlıklarında "waterproof" geçiyor [A], IP sınıfı doğrulanmadı. goBILDA sayfasında koruma sınıfı yok [S].
-- **Hız:** goBILDA yüksüz 0,17 s/60° [S]; 4,5 tur ≈4,6 s [H]. Kingmax hızı bulunamadı. Tramolada ıskota tam boşaltılmadığı için bu süre kabul edilebilir [V].
+- **Hız:** goBILDA yüksüz 0,17 s/60° [S]; 4,5 tur ≈4,6 s [H]. Kingmax hızı bulunamadı. **Düzeltme (24.12.2026):** tramolada ıskota tam boşaltılıyor. 18 kt'ta tramola atabilmek için vinç, ipin tamamını (0,62 m) en çok **7,5 s**'de salmalı, 10 kt'ta 11 s yetiyor [H] (`detay/yelken/v1_analiz.md`, bölüm 5). goBILDA yüksüz hızıyla uygun; Kingmax alınmadan önce hızı satıcıdan öğrenilmeli.
 - **Kural:** 15 kt üstünde ıskota boşaltılmalı. 25 kt değeri yelken gergin kalırsa oluşan en kötü durumdur.
 - **Akım:** goBILDA kilitlenince 7,4 V'ta 3 A çeker [S]. Güç bütçesinde vinç için 3 A ayrılmalı; Kingmax değeri föyden alınacak.
 
