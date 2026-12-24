@@ -761,7 +761,7 @@ def nogo_trap(path, tws_kt, delta_r, trim_auto, trim_manual, sail_type, p, lim, 
 #   dt = 0.025 s). Tek fark: dümen açısı sabit değil, her adımda otopilottan gelir (ZOH).
 #   Dış döngü:  sapma e (rotanın sancağı +) → pruva düzeltmesi Δψ = −(Kp·e + Ki·∫e + Kd·ė), |Δψ| ≤ Δψmax
 #               hedef pruva ψ* = χ + Δψ − λ   (χ: A→B rota açısı, λ: yan kayma; ileri besleme)
-#               ψ* ölü açıya düşerse ölü açı sınırına (+3°) çekilir (tramola bu sürümde yok).
+#               ψ* ölü açıya düşerse ölü açı sınırına (+3°) çekilir (zikzakla gidiş: aşağıdaki Tramola bölümü).
 #   İç döngü:   pruva hatası ε = ψ* − ψ → dümen δr = g·(Kp·ε + Ki·∫ε − Kd·r), |δr| ≤ δr_max,
 #               servo hız sınırı; g = (V_ref/V)² hıza göre kazanç (dümen etkinliği ∝ V²).
 # ----------------------------------------------------------------------------
@@ -895,7 +895,7 @@ def simulate_route(A, B, e0, head_err, tws_kt, trim_auto, trim_manual, sail_type
         if slow_t > 30.0:
             status = "stalled"
             break
-        if track_nogo and abs(e) > abs(e0) + 40.0:                     # rota ölü açıda: tramola yok
+        if track_nogo and abs(e) > abs(e0) + 40.0:                     # rota ölü açıda: bu otopilot tramola atmaz
             status = "nogo"
             break
         k2, _ = _route_deriv(st + 0.5 * dt * k1, d_r, tws_kt, trim_auto, trim_manual, sail_type, p)
@@ -905,6 +905,238 @@ def simulate_route(A, B, e0, head_err, tws_kt, trim_auto, trim_manual, sail_type
     out = {k_: np.asarray(v_) for k_, v_ in rec.items()}
     out.update(A=A, B=B, P0=P0, h0=h0, chi=chi, L=Lr, lim=lim, V_ref=V_ref, status=status,
                t_end=float(out["t"][-1]), track_nogo=track_nogo, t_max=t_max)
+    return out
+
+
+# ----------------------------------------------------------------------------
+# Tramola: B ölü açıdaysa (ya da yolda rüzgar dönüp rota ölü açıya girerse) zikzakla gidiş.
+#   FİZİK DEĞİŞMEZ: aynı body_forces ve 3-DOF denklemler. Rüzgar dönmesi, kuvvetlere rüzgara göre pruva (h − wd)
+#   verilerek modellenir. Yöneten iki şey var: dümen ve ıskota (yelken açısı sınırı).
+#   Kipler:  0 Rota     B'ye doğrudan (çizgi takibi)
+#            1 Orsa     rüzgara twa_up açıyla bacak; B öbür kontrada tutulunca ya da koridor kenarında tramola
+#            2 Tramola  dümenle rüzgarın önünden geçiş; geçince ıskota boşlanır
+#            3 Çıkış    ölü açıda kalan tekneyi geri geri kaydırarak döndürme (ıskota boş, dümen ters çalışır)
+#            4 Hızlanma yeni kontrada açık rüzgarla hız alma, sonra orsaya çıkma
+#   sim_physics.js tackPilot / simulateTack bunun satır satır karşılığıdır (testle doğrulanır).
+# ----------------------------------------------------------------------------
+TACK_MODES = ("Rota", "Orsa", "Tramola", "Ölü açıdan çıkış", "Hızlanma")
+RUD_MAX_BOAT = 29.0        # °: platformun ölçülen dümen sınırı (kokpit kaydırıcısı 35°'ye kadar izin verir)
+
+
+@dataclass(frozen=True)
+class Tacker:
+    twa_up: float = 55.0        # °    orsa bacağında rüzgara göre pruva (en iyi rüzgar üstü ilerleme 54° civarında)
+    half_width: float = 25.0    # m    koridor yarı genişliği (A–B doğrusunun iki yanı)
+    a_rud: float = 21.0         # °    dümenin yerel akışa göre en büyük hücum açısı (tutunma kaybının hemen altı)
+    sheet_rate: float = 15.0    # °/s  ıskota vincinin yelken açısı hızı (VARSAYIM; vinç: ≈4.6 s'de 0 → 85°)
+    shift: float = 0.0          # °    rüzgarın geldiği yönün dönmesi (+ saat yönü)
+    t_shift: float = 60.0       # s    dönme anı
+    arrive: float = 5.0         # m    B'ye bu kadar yaklaşınca varış
+    t_max: float = 3600.0       # s
+
+
+def _clip(x, a, b):
+    return max(a, min(b, x))
+
+
+def _sgn1(x):
+    return 1.0 if x >= 0 else -1.0
+
+
+def stall_free_rudder(want, u, v, r, p, a_max, rud_max):
+    """want > 0: pruvayı sancağa çevir. Dümenin yerel akışa göre hücum açısı a_max'ı aşmaz (tutunma kaybı yok).
+    Tekne geri giderken akış firar kenarından gelir ve dümen ters çalışır."""
+    a = math.degrees(math.atan2(v + r * p.x_rud, u))
+    if abs(a) <= 90.0:
+        return _clip(_clip(want, -a_max - a, a_max - a), -rud_max, rud_max)
+    ar = wrap180(a + 180.0)
+    return _clip(_clip(-want, -a_max - ar, a_max - ar), -rud_max, rud_max)
+
+
+def tack_start(A, B, h0, tws_kt, trim_auto, trim_manual, sail_type, p, tk):
+    """Rota geometrisi ve başlangıç: tekne A'da, pruva h0. O pruvada yol alabiliyorsa durağan hızıyla, alamıyorsa
+    (ölü açı) durarak başlar. V_up: orsa bacağındaki durağan hız (kip eşikleri ve dümen kazancı buna göre)."""
+    A, B = np.asarray(A, float), np.asarray(B, float)
+    L = float(np.hypot(*(B - A)))
+    chi = math.degrees(math.atan2(B[0] - A[0], B[1] - A[1])) % 360.0
+    lim = nogo_limit(tws_kt, sail_type, p)
+    V_up = solve_equilibrium(tk.twa_up, tws_kt, 0, trim_auto, trim_manual, sail_type, p)["V"]
+    can_up = V_up > 0                       # seçili trimle orsa bacağında yol alınabiliyor mu
+    if not can_up:                          # yalnız eşik ölçeği olarak optimum trimin hızı
+        V_up = max(solve_equilibrium(tk.twa_up, tws_kt, 0, "opt", 0, sail_type, p)["V"], 0.1)
+    h0 = h0 % 360.0
+    eq0 = solve_equilibrium(h0, tws_kt, 0, trim_auto, trim_manual, sail_type, p)
+    u0 = v0 = r0 = 0.0
+    if eq0["V"] > 0:
+        lam0 = math.radians(eq0["lam"])
+        u0, v0, r0 = eq0["V"] * math.cos(lam0), eq0["V"] * math.sin(lam0), math.radians(eq0["r"])
+    return dict(A=A.tolist(), B=B.tolist(), L=L, chi=chi, n_hat=compass_unit(chi + 90.0).tolist(), lim=lim,
+                V_up=float(V_up), can_up=bool(can_up), st0=[float(A[0]), float(A[1]), h0, u0, v0, r0])
+
+
+def tack_time_limit(L, V_up):
+    """Benzetim süresi sınırı: zikzak yol + manevralar için bol pay."""
+    return float(min(7200.0, 300.0 + 8.0 * L / max(V_up, 0.1)))
+
+
+def _tack_pilot(st, t, wd, rt, tk, ap, cs, tws_kt, trim_auto, trim_manual, sail_type, p, dt):
+    x, y, h, u, v, r = (float(q) for q in st)
+    lim, up, Vu = rt["lim"], tk.twa_up, rt["V_up"]
+    A, B, n_hat = rt["A"], rt["B"], rt["n_hat"]
+    hw, V = wrap180(h - wd), math.hypot(u, v)
+    lam = math.degrees(math.atan2(v, u)) if V > 0.05 else 0.0
+    dx, dy = B[0] - x, B[1] - y
+    dist, tB = math.hypot(dx, dy), wrap180(math.degrees(math.atan2(dx, dy)) - wd)      # tB: B'nin rüzgara göre yönü
+    if u > 0.3 * Vu:
+        cs["lam_f"] += (_clip(lam, -20.0, 20.0) - cs["lam_f"]) * dt / 3.0
+    lee = abs(cs["lam_f"])
+    e = (x - A[0]) * n_hat[0] + (y - A[1]) * n_hat[1]
+
+    def go(m):
+        cs.update(mode=m, t0=t, I_h=0.0)
+        if m == 0:
+            cs["L0"] = (x, y)
+        cs["n_tack"] += m == 2
+        cs["n_irons"] += m == 3
+
+    def choose(keep):
+        """B'ye doğrudan gidilebiliyor mu, hangi kontrayla?"""
+        sB = _sgn1(hw) if abs(tB) < 1.0 else _sgn1(tB)
+        same = sB == _sgn1(hw) or abs(hw) + abs(tB) >= 180.0        # rüzgarın önünden geçmeden dönülebiliyor
+        if abs(tB) >= up and same:
+            cs["s"] = sB
+            go(0)
+        else:                                                       # bu kontrada orsa; hız alınınca tramola atılır
+            if not keep:
+                cs["s"] = _sgn1(hw)
+            go(1)
+
+    if cs["mode"] < 0:
+        choose(False)
+        if abs(hw) < lim:
+            cs["s"] = _sgn1(hw)
+            go(3)
+    elif cs["mode"] == 0:
+        if abs(tB) < up - 5.0 and dist > 10.0:                      # rüzgar döndü ya da rota ölü açıya girdi
+            choose(False)
+        elif abs(hw) < lim - 5.0 and u < 0.3 * Vu:
+            cs["s"] = _sgn1(hw)
+            go(3)
+        elif _sgn1(tB) != cs["s"] and abs(tB) >= up:
+            cs["s"] = _sgn1(tB)
+    elif cs["mode"] == 1:
+        cx = compass_unit(wd + cs["s"] * (up + lee))
+        out = float(cx[0] * n_hat[0] + cx[1] * n_hat[1])            # bu bacakta sapma hangi yana büyüyor
+        ready = u > 0.6 * Vu and cs["s"] * hw < up + 10.0           # hız var, pruva orsada
+        if cs["s"] * hw < lim - 5.0 and u < 0.3 * Vu:
+            go(3)
+        elif cs["s"] * tB >= up:                                    # aynı kontrada B açıldı
+            go(0)
+        elif ready and (-cs["s"] * tB >= up + lee + 2.0             # B öbür kontrada tutuluyor
+                        or (e * _sgn1(out) > tk.half_width and abs(out) > 0.05)):          # koridor kenarı
+            cs["s"] = -cs["s"]
+            go(2)
+    settled = t - cs["t0"] > 15.0 and cs["s"] * hw >= 70.0 and abs(math.degrees(r)) < 1.0  # 90°'ye varmadan dengeye oturdu
+    if cs["mode"] in (2, 3) and (settled or cs["s"] * hw >= (lim + 5.0 if u > 0.15 * Vu else 90.0)):
+        go(4)
+    elif cs["mode"] in (2, 3) and cs["s"] * hw < 0.0 and t - cs["t0"] > 60.0:              # olmadı: bu taraftan çık
+        cs["s"] = -cs["s"]
+        go(3)
+    elif cs["mode"] == 4:
+        if cs["s"] * hw < lim - 5.0 and u < 0.3 * Vu:
+            go(3)
+        elif u > 0.8 * Vu:
+            choose(True)
+
+    # Dümen
+    if cs["mode"] in (2, 3):
+        tgt = cs["s"] * up
+        cmd = stall_free_rudder(cs["s"] * 90.0, u, v, r, p, tk.a_rud, ap.rud_max)
+    else:
+        if cs["mode"] == 4:                                         # yavaşken geniş açı, hızlandıkça orsaya
+            tgt = cs["s"] * (up + (100.0 - up) * _clip((0.8 - u / Vu) / 0.5, 0.0, 1.0))
+        elif cs["mode"] == 1:
+            tgt = cs["s"] * up
+        else:
+            L0 = cs["L0"]
+            cl = math.degrees(math.atan2(B[0] - L0[0], B[1] - L0[1]))
+            n, f, q = compass_unit(cl + 90.0), compass_unit(h), compass_unit(h + 90.0)
+            el = (x - L0[0]) * n[0] + (y - L0[1]) * n[1]
+            ed = (u * f[0] + v * q[0]) * n[0] + (u * f[1] + v * q[1]) * n[1]
+            tgt = float(wrap180(cl + _clip(-ap.kp_e * el - ap.kd_e * ed, -ap.dpsi_max, ap.dpsi_max)
+                                - (lam if V > 0.1 else 0.0) - wd))
+            if abs(tgt) < lim + 3.0:
+                tgt = cs["s"] * (lim + 3.0)
+        eps = wrap180(tgt - hw)
+        g = _clip((Vu / max(V, 0.2)) ** 2, 0.5, 3.0)
+        raw = g * (ap.kp_h * eps + ap.ki_h * cs["I_h"] - ap.kd_h * math.degrees(r))
+        cmd = stall_free_rudder(raw, u, v, r, p, tk.a_rud, ap.rud_max)
+        if abs(raw) < tk.a_rud:
+            cs["I_h"] = _clip(cs["I_h"] + eps * dt, -100.0, 100.0)
+
+    # Iskota: yeni kontraya geçince ya da ölü açıdan çıkarken yelken boşlanır, sonra seçili trime alınır
+    tws, fw, qw = tws_kt * KT2MS, compass_unit(hw), compass_unit(hw + 90.0)
+    beta = math.degrees(math.atan2(tws * qw[1] + v, tws * fw[1] + u))
+    side = float(-np.sign(math.sin(math.radians(beta)))) or -1.0
+    base = (optimal_trim_mag(abs(beta), sail_type, p) if trim_auto == "opt" else
+            cardioid_dsmax(hw) if trim_auto else abs(float(trim_manual)))
+    free = cs["mode"] == 3 or (cs["mode"] == 2 and (cs["s"] * hw > 0.0 or u < 0.05))
+    # boş: ipli bumba kendisi hizalanır (sınır 90°); kanat ya da rijit bumba görünür rüzgara hizalanır (α ≈ 0)
+    loose = 90.0 if sail_type == "soft" and not p.boom_rigid else min(90.0, abs(beta))
+    return dict(cmd=cmd, sheet=loose if free else min(90.0, base), side=side, hw=hw, V=V, lam=lam, e=e, dist=dist, tgt=tgt)
+
+
+TACK_KEYS = ("t", "x", "y", "h", "V", "u", "v", "r", "twa", "wd", "mode", "side", "e", "dist", "tgt", "cmd", "dr", "sheet",
+             "ds", "alpha", "beta", "aaw", "Fx", "Fy", "Y_h", "Y_r", "R", "lam", "flap")
+
+
+def _tack_deriv(st, d_r, ds, wd, tws_kt, sail_type, p):
+    """_route_deriv ile aynı denklemler; kuvvetler rüzgara göre pruvadan, konum gerçek pruvadan."""
+    Mu, Mv, Mr = p.mass + p.m11, p.mass + p.m22, p.Iz + p.Iz_added
+    x, y, h, u, v, r = st
+    b = body_forces(u, v, r, h - wd, tws_kt, d_r, False, ds, sail_type, p)
+    f, s = compass_unit(h), compass_unit(h + 90.0)
+    return np.array([u * f[0] + v * s[0], u * f[1] + v * s[1], math.degrees(r),
+                     (b["X"] + Mv * v * r) / Mu, (b["Y"] - Mu * u * r) / Mv, b["N"] / Mr]), b
+
+
+def simulate_tack(rt, tk, ap, tws_kt, trim_auto, trim_manual, sail_type, p, dt=0.025, every=10):
+    """A→B, gerektiğinde tramolayla. rt: tack_start çıktısı. Biter: B'ye tk.arrive m kala ya da süre dolunca."""
+    st = np.array(rt["st0"], dtype=float)
+    dr = sheet = 0.0
+    status = "time"
+    cs = dict(mode=-1, s=1.0, t0=0.0, I_h=0.0, lam_f=0.0, L0=(0.0, 0.0), n_tack=0, n_irons=0)
+    rec, events = {k: [] for k in TACK_KEYS}, []
+    args = (tws_kt, trim_auto, trim_manual, sail_type, p)
+    for k in range(int(round(tk.t_max / dt)) + 1):
+        t, m0 = k * dt, cs["mode"]
+        wd = tk.shift if t >= tk.t_shift else 0.0
+        a = _tack_pilot(st, t, wd, rt, tk, ap, cs, *args, dt)
+        if k == 0:
+            sheet = a["sheet"]
+        if cs["mode"] != m0:
+            events.append((t, cs["mode"], cs["s"], float(st[0]), float(st[1]), a["V"]))
+        dr += _clip(a["cmd"] - dr, -ap.rud_rate * dt, ap.rud_rate * dt)                    # dümen servosu
+        sheet += _clip(a["sheet"] - sheet, -tk.sheet_rate * dt, tk.sheet_rate * dt)        # ıskota vinci
+        d_r, ds = math.radians(dr), a["side"] * sheet
+        k1, b = _tack_deriv(st, d_r, ds, wd, tws_kt, sail_type, p)
+        if k % every == 0:
+            sf = b["sf"]
+            row = (t, st[0], st[1], st[2] % 360.0, a["V"], st[3], st[4], math.degrees(st[5]), a["hw"], wd, cs["mode"],
+                   cs["s"], a["e"], a["dist"], a["tgt"], a["cmd"], dr, sheet, b["delta_s"], sf["alpha"], b["beta"],
+                   sf["aaw"], b["Fx"], b["Fy"], b["Y_h"], b["Y_r"], b["R"], a["lam"],
+                   bool(sf["flapping"] or sf["streaming"]))
+            for key, val in zip(TACK_KEYS, row):
+                rec[key].append(val)
+        if a["dist"] <= tk.arrive:
+            status = "reached"
+            break
+        k2, _ = _tack_deriv(st + 0.5 * dt * k1, d_r, ds, wd, tws_kt, sail_type, p)
+        k3, _ = _tack_deriv(st + 0.5 * dt * k2, d_r, ds, wd, tws_kt, sail_type, p)
+        k4, _ = _tack_deriv(st + dt * k3, d_r, ds, wd, tws_kt, sail_type, p)
+        st = st + dt / 6.0 * (k1 + 2 * k2 + 2 * k3 + k4)
+    out = {k_: np.asarray(v_) for k_, v_ in rec.items()}
+    out.update(status=status, events=events, n_tack=cs["n_tack"], n_irons=cs["n_irons"], t_end=float(out["t"][-1]))
     return out
 
 
@@ -1363,8 +1595,9 @@ div[data-testid="stPlotlyChart"] {{ background:{BG}; border-radius:12px; overflo
 /* Simülasyon pencereleri ekran boyuna uyar (geniş ekran); dar ekranda eski sabit yükseklik */
 @media (min-width: 1200px) and (min-height: 640px) {{
   .st-key-rtview iframe {{ height:calc(100vh - 208px) !important; min-height:470px; }}
+  .st-key-tkview iframe {{ height:calc(100vh - 262px) !important; min-height:470px; }}
   .st-key-drview iframe {{ height:calc(100vh - 74px) !important; min-height:470px; }}
-  .st-key-rtview [data-testid="stElementContainer"], .st-key-drview [data-testid="stElementContainer"] {{
+  .st-key-rtview [data-testid="stElementContainer"], .st-key-tkview [data-testid="stElementContainer"], .st-key-drview [data-testid="stElementContainer"] {{
     height:auto !important; flex:0 0 auto !important; }}
 }}
 </style>
@@ -1546,7 +1779,7 @@ def route_page(sail_type, tws_kt, trim_auto, trim_manual, p):
     twa_t = abs(wrap180(rt["chi"] - WIND_FROM_DEG))
     lim = rt["lim"]
     nogo_txt = (f"Rota ölü açıda: rota TWA {twa_t:.0f}° < ölü açı sınırı ±{lim:.1f}°. Tekne bu doğru boyunca "
-                "gidemez; otopilot hedef pruvayı ölü açı sınırında tutar. Bu sürümde tramola (zig-zag) yok."
+                "gidemez; otopilot hedef pruvayı ölü açı sınırında tutar. Zikzakla gidiş için Tramola sayfasını kullan."
                 if rt["track_nogo"] else None)
     # Benzetimin kendisi tarayıcıda koşar (route_view.html: routeRun = simulate_route'un birebir karşılığı);
     # varış süresi, son sapma, evreler, özet tablosu ve CSV pencerenin "Özet" sekmesindedir.
@@ -1569,6 +1802,7 @@ def route_page(sail_type, tws_kt, trim_auto, trim_manual, p):
 _HERE = os.path.dirname(os.path.abspath(__file__))
 DRIVE_VIEW, SIM_JS = os.path.join(_HERE, "drive_view.html"), os.path.join(_HERE, "sim_physics.js")
 DRIVE_URL = "kumanda"
+TACK_URL = "tramola"
 ROUTE_URL = "rota"
 
 
@@ -1607,10 +1841,131 @@ def drive_page(sail_type, tws_kt, trim_auto, trim_manual, p):
     ghost = None          # otopilotun hayalet yolu tarayıcıda hesaplanır (drive_view: ghostRun, Python ile aynı adımlar)
     if rt["track_nogo"]:
         head.markdown(f'<div class="rt-head">{_DR_TITLE}' + _chip("⚠ Rota ölü açıda", "#EF4444",
-                      "Tekne bu doğru boyunca doğrudan gidemez (tramola yok).") + '</div>', unsafe_allow_html=True)
+                      "Tekne bu doğru boyunca doğrudan gidemez; tramolayı kumandayla sen atarsın (otomatiği: Tramola sayfası).") + '</div>', unsafe_allow_html=True)
     env = sim_env(tws_kt, trim_auto, trim_manual, sail_type, p)
     with st.container(key="drview"):
         components.html(_drive_html(rt, env, ap, ghost, e0, tws_kt, sail_type, p), height=800, scrolling=True)
+
+
+# ----------------------------------------------------------------------------
+# Tramola sayfası: benzetim tarayıcıda (sim_physics.js simulateTack = simulate_tack'in birebir karşılığı)
+# ----------------------------------------------------------------------------
+TACK_VIEW = os.path.join(_HERE, "tack_view.html")
+TACK_CSV = (("t", "Zaman t (s)"), ("x", "Konum x Doğu (m)"), ("y", "Konum y Kuzey (m)"), ("mode", "Kip"),
+            ("side", "Hedef kontra (+1 iskele, -1 sancak)"), ("h", "Pruva ψ (°)"), ("twa", "Rüzgara göre pruva TWA (°)"),
+            ("wd", "Rüzgarın geldiği yön (°)"), ("tgt", "Hedef TWA (°)"), ("V", "Hız V (m/s)"), ("Vkt", "Hız V (kt)"),
+            ("u", "İleri hız u (m/s)"), ("v", "Yanal hız v (m/s)"), ("r", "Dönüş hızı r (°/s)"), ("lam", "Yan kayma λ (°)"),
+            ("e", "A–B doğrusuna uzaklık (m)"), ("dist", "B'ye uzaklık (m)"), ("cmd", "Dümen komutu (°)"),
+            ("dr", "Dümen açısı δr (°)"), ("sheet", "Iskota sınırı (°)"), ("ds", "Yelken açısı δs (°)"),
+            ("alpha", "Yelken hücum açısı α (°)"), ("beta", "Görünür rüzgar açısı β (°)"),
+            ("aaw", "Görünür rüzgar hızı (m/s)"), ("Fx", "Yelken ileri kuvvet Fx (N)"),
+            ("Fy", "Yelken yanal kuvvet Fy (N)"), ("Y_h", "Gövde yanal kuvvet (N)"), ("Y_r", "Dümen yanal kuvvet (N)"),
+            ("R", "Su direnci R (N)"), ("flap", "Yelken çırpıyor"))
+# Örnek senaryolar: (ad, B, başlangıç pruvası, rüzgar dönmesi, dönme anı)
+TACK_PRESETS = (("Yolda rüzgar dönüyor", (200.0, 60.0), 73.0, 50.0, 60.0),
+                ("B tam rüzgar üstünde", (0.0, 200.0), 60.0, 0.0, 60.0),
+                ("Ölü açıda durarak başla", (100.0, 170.0), 0.0, 0.0, 60.0))
+
+
+def _tack_preset(i):
+    _, (bx, by), h0, sh, ts = TACK_PRESETS[i]
+    st.session_state.update(tk_ax=0.0, tk_ay=0.0, tk_bx=bx, tk_by=by, tk_h0=h0, tk_sh=sh, tk_ts=ts)
+
+
+def _tack_controls():
+    d = Tacker()
+    if "tk_bx" not in st.session_state:
+        _tack_preset(0)
+    c = st.columns(len(TACK_PRESETS))
+    cur = tuple(st.session_state[k] for k in ("tk_bx", "tk_by", "tk_h0", "tk_sh", "tk_ts"))
+    for i, (name, B, h0, sh, ts) in enumerate(TACK_PRESETS):
+        c[i].button(name, key=f"tk_p{i}", on_click=_tack_preset, args=(i,), use_container_width=True,
+                    type="primary" if cur == (*B, h0, sh, ts) else "secondary", help="Örnek senaryoyu yükler.")
+    c = st.columns(7, vertical_alignment="bottom")
+    ax = _pnum(c[0], "A · Doğu x (m)", -5000.0, 5000.0, 0.0, 10.0, "tk_ax")
+    ay = _pnum(c[1], "A · Kuzey y (m)", -5000.0, 5000.0, 0.0, 10.0, "tk_ay")
+    bx = _pnum(c[2], "B · Doğu x (m)", -5000.0, 5000.0, 200.0, 10.0, "tk_bx")
+    by = _pnum(c[3], "B · Kuzey y (m)", -5000.0, 5000.0, 60.0, 10.0, "tk_by")
+    h0 = _pnum(c[4], "Başlangıç pruvası (°)", 0.0, 360.0, 73.0, 5.0, "tk_h0",
+               help="Tekne A'da bu pruvayla başlar. Pruva ölü açıdaysa durarak, değilse o pruvadaki durağan hızla.")
+    sh = _pnum(c[5], "Rüzgar dönmesi (°)", -180.0, 180.0, 50.0, 5.0, "tk_sh",
+               help="Yolda rüzgarın geldiği yön kuzeyden bu kadar döner (+ saat yönü). 0: rüzgar hiç dönmez.")
+    ts = _pnum(c[6], "Dönme anı (s)", 0.0, 3600.0, 60.0, 10.0, "tk_ts")
+    with st.expander("⚙️ Tramola ayarları · orsa açısı, koridor, dümen ve ıskota sınırları", expanded=False):
+        c = st.columns(5, vertical_alignment="bottom")
+        up = _pnum(c[0], "Orsa açısı (°)", 40.0, 80.0, d.twa_up, 1.0, "tk_up",
+                   help="Zikzak bacaklarında rüzgara göre pruva. Küçük: daha dik ama yavaş; büyük: hızlı ama uzun yol.")
+        hw = _pnum(c[1], "Koridor yarı genişliği (m)", 5.0, 1000.0, d.half_width, 5.0, "tk_hw",
+                   help="Tekne A–B doğrusundan bu kadar uzaklaşınca tramola atar.")
+        rm = _pnum(c[2], "Dümen sınırı (°)", 10.0, 35.0, RUD_MAX_BOAT, 1.0, "tk_rm",
+                   help="Platformda ölçülen gerçek sınır ±29°.")
+        ar = _pnum(c[3], "Dümen hücum açısı sınırı (°)", 8.0, 35.0, d.a_rud, 1.0, "tk_ar",
+                   help="Dümenin suyla yaptığı açı bunu aşmaz. Çok büyükse dümen tutunmayı kaybeder ve tekne dönemez.")
+        sr = _pnum(c[4], "Iskota hızı (°/s)", 2.0, 90.0, d.sheet_rate, 1.0, "tk_sr",
+                   help="Vincin yelken açısını değiştirme hızı. 15°/s varsayımdır; vinç takılınca ölçülmeli.")
+    return (ax, ay), (bx, by), h0, Tacker(twa_up=up, half_width=hw, a_rud=ar, sheet_rate=sr, shift=sh, t_shift=ts), \
+        Autopilot(rud_max=rm)
+
+
+@st.cache_data(show_spinner=False, max_entries=16)
+def _tack_start_cached(A, B, h0, tws_kt, trim_auto, trim_manual, sail_type, p_vals, tk_vals):
+    return tack_start(A, B, h0, tws_kt, trim_auto, trim_manual, sail_type, Params(*p_vals), Tacker(*tk_vals))
+
+
+def _tack_html(rt, env, tk, ap, tws_kt, sail_type, p):
+    data = dict(rt=rt, env=env, tk={k: getattr(tk, k) for k in tk.__dataclass_fields__},
+                ap={k: getattr(ap, k) for k in ap.__dataclass_fields__},
+                meta=dict(modes=TACK_MODES, tws_kt=tws_kt, rec_dt=0.25, sail=sail_type, csv_cols=[list(c) for c in TACK_CSV],
+                          boat=dict(L=p.L, sep=p.hull_sep, x_mast=p.mast_x(sail_type), chord=p.chord_wing,
+                                    boom=p.boom_len if sail_type == "soft" else 0.75 * p.chord_wing)))
+    with open(TACK_VIEW, encoding="utf-8") as fh, open(SIM_JS, encoding="utf-8") as fs:
+        return fh.read().replace("/*__SIM__*/", fs.read()).replace("__DATA__", json.dumps(data))
+
+
+_TK_DESC = ("Tekne A'dan B'ye gider. B'ye giden yön ölü açıdaysa ya da yolda rüzgar dönüp rota ölü açıya girerse tekne "
+            "zikzak çizer: orsa bacağı, tramola, yeni kontrada hızlanma. Ölü açıda durup kalırsa ıskotayı boşlar, geri "
+            "geri kayarken dümenle döner ve yeniden yol alır. Fizik diğer sayfalarla aynıdır; dümeni ve ıskotayı "
+            "otopilot yönetir. Dalga ve akıntı yoktur.")
+_TK_TITLE = f'<div class="rt-title">Tramola <span class="rt-i" title="{_TK_DESC}">ⓘ</span></div>'
+
+
+def tack_page(sail_type, tws_kt, trim_auto, trim_manual, p):
+    if _files_missing(TACK_VIEW, SIM_JS):
+        return
+    head = st.empty()
+    head.markdown(f'<div class="rt-head">{_TK_TITLE}</div>', unsafe_allow_html=True)
+    A, B, h0, tk, ap = _tack_controls()
+    if not _route_ok(A, B):
+        return
+    rt = _tack_start_cached(A, B, h0, tws_kt, trim_auto, trim_manual, sail_type, astuple(p), astuple(tk))
+    lim = rt["lim"]
+    if lim is None:
+        st.warning("Bu ayarlarla tekne hiçbir yönde yol alamıyor; tramola hesaplanamaz.")
+        return
+    if tk.twa_up < lim + 3.0:
+        st.warning(f"Orsa açısı ({tk.twa_up:.0f}°) ölü açı sınırına (±{lim:.1f}°) çok yakın; tekne bu açıda yol alamaz. "
+                   f"En az {math.ceil(lim + 3.0)}° ver.")
+        return
+    tk = replace(tk, t_max=tack_time_limit(rt["L"], rt["V_up"]))
+    twa0 = abs(wrap180(rt["chi"] - WIND_FROM_DEG))
+    twa1 = abs(wrap180(rt["chi"] - WIND_FROM_DEG - tk.shift))
+    dead = [twa0 < lim, tk.shift != 0 and twa1 < lim]
+    twa_txt = f"{twa0:.0f}" + (f" → {twa1:.0f}" if tk.shift else "")
+    cards = "".join([
+        _card("Mesafe", f"{rt['L']:.0f}", "m", "#38BDF8", "A–B doğrusunun uzunluğu."),
+        _card("Rota TWA", twa_txt, "°", "#EF4444" if any(dead) else "#FBBF24",
+              f"A–B yönünün rüzgarla açısı{' (dönmeden önce → sonra)' if tk.shift else ''}. Ölü açı sınırı ±{lim:.1f}°.",
+              sub="⚠ ölü açıda" if any(dead) else None),
+        _card("Orsa hızı", f"{rt['V_up'] / KT2MS:.2f}", "kt", "#22C55E",
+              f"Zikzak bacaklarında (TWA {tk.twa_up:.0f}°) durağan hız."),
+    ])
+    warn = "" if rt["can_up"] else _chip("⚠ Bu trimle orsa yapılamıyor", "#EF4444",
+                                         "Seçili yelken trimi orsa açısında itiş üretmiyor. Sol menüden otomatik optimum "
+                                         "trimi aç ya da yelken açısını küçült.")
+    head.markdown(f'<div class="rt-head">{_TK_TITLE}{cards}{warn}</div>', unsafe_allow_html=True)
+    env = sim_env(tws_kt, trim_auto, trim_manual, sail_type, p)
+    with st.container(key="tkview"):
+        components.html(_tack_html(rt, env, tk, ap, tws_kt, sail_type, p), height=915, scrolling=True)
 
 
 # Model parametreleri: (alan, etiket, alt, üst, adım, biçim, yardım). Anahtarlı → "Varsayılanlara dön" çalışır.
@@ -1662,7 +2017,7 @@ def main():
     if "sail" not in st.session_state:
         st.session_state["sail"] = "wing"
 
-    # ---------------- Üç eş düzey sayfa (değerler sayfalar arasında korunur) ----------------
+    # ---------------- Dört eş düzey sayfa (değerler sayfalar arasında korunur) ----------------
     def pg_cockpit():
         cockpit_page(heading, delta_r, horizon, *page_args)
 
@@ -1672,10 +2027,14 @@ def main():
     def pg_drive():
         drive_page(*page_args)
 
+    def pg_tack():
+        tack_page(*page_args)
+
     page = st.navigation([st.Page(pg_cockpit, title="Kokpit", icon="🧭", default=True),
                           st.Page(pg_route, title="A→B Rota", icon="📍", url_path=ROUTE_URL),
+                          st.Page(pg_tack, title="Tramola", icon="🔀", url_path=TACK_URL),
                           st.Page(pg_drive, title="Kumanda ile sür", icon="🎮", url_path=DRIVE_URL)])
-    cockpit = page.url_path not in (ROUTE_URL, DRIVE_URL)
+    cockpit = page.url_path not in (ROUTE_URL, TACK_URL, DRIVE_URL)
 
     # ---------------- Sol menü ----------------
     with st.sidebar:
@@ -1694,6 +2053,8 @@ def main():
                                   help="+ sancağa, − iskeleye dönüş")
         elif page.url_path == ROUTE_URL:
             _sidebar_note("Pruva ve dümeni <b>otopilot</b> yönetir. A, B ve PID ayarları sayfanın üstündedir.")
+        elif page.url_path == TACK_URL:
+            _sidebar_note("Dümeni ve ıskotayı <b>otopilot</b> yönetir. Senaryo ve tramola ayarları sayfanın üstündedir.")
         else:
             _sidebar_note("Pruva ve dümeni <b>sen</b> yönetirsin (kumanda ya da klavye). Senaryo ayarları "
                           "sayfanın üstündeki açılır kutudadır.")

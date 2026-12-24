@@ -731,7 +731,7 @@ const sg = (v, d) => (v >= 0 ? "+" : "") + v.toFixed(d);
 function buildSummary() {
   const P = PHR, ap = D0.ap, nogo = !!D0.rt.track_nogo, TOLs = M.arrive_tol ?? 5, endE = Math.abs(D.e[N - 1]);
   const f = (v, d, u = "") => (v === null || v === undefined ? "—" : v.toFixed(d) + u);
-  const nt = "Rota ölü açıda: tekne bu doğruya oturamaz (tramola yok), bu değer başarım ölçüsü olarak anlamsız. Gözlenen değer: ";
+  const nt = "Rota ölü açıda: tekne bu doğruya oturamaz (zikzak için Tramola sayfası), bu değer başarım ölçüsü olarak anlamsız. Gözlenen değer: ";
   let arr;
   if (M.status === "reached" && endE <= TOLs)
     arr = scard("Varış süresi", M.t_end.toFixed(0), "s", "#22C55E", `B'ye ${endE.toFixed(1)} m yakından varılan an (tolerans ${TOLs.toFixed(0)} m).`);
@@ -790,7 +790,7 @@ const E_END = Math.abs(D.e[N - 1]), TOL = M.arrive_tol ?? 5;           // varı�
 const ST = { reached: E_END <= TOL ? ["#22C55E", `B'ye ulaştı · ${M.t_end.toFixed(1)} s`]
                                    : ["#F59E0B", `B hizası geçildi · ${M.t_end.toFixed(1)} s · B'ye ${E_END.toFixed(0)} m`],
              stalled: ["#EF4444", "Tekne durdu (yol alamıyor)"],
-             nogo: ["#EF4444", "Rota ölü açıda: doğrudan gidilemez (tramola yok)"], time: ["#F59E0B", `Süre doldu (${M.t_max.toFixed(0)} s)`] };
+             nogo: ["#EF4444", "Rota ölü açıda: doğrudan gidilemez → Tramola sayfası"], time: ["#F59E0B", `Süre doldu (${M.t_max.toFixed(0)} s)`] };
 const [sc, stx] = ST[M.status]; const sEl = $("status");
 sEl.textContent = stx; sEl.style.color = sc; sEl.style.borderColor = sc; sEl.style.background = sc + "1A";
 $("wind").innerHTML = `<svg width="54" height="24" viewBox="0 0 54 24">${[9, 27, 45].map(x => `<line x1="${x}" y1="1" x2="${x}" y2="17" stroke="#60A5FA" stroke-width="2"/><path d="M${x - 5} 14 L${x} 22 L${x + 5} 14 Z" fill="#60A5FA"/>`).join("")}</svg><br>Rüzgar ${M.tws_kt.toFixed(0)} kt · ${(M.tws_kt * KT).toFixed(1)} m/s`;

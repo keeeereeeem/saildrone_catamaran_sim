@@ -98,3 +98,19 @@ Hazırlık: Chrome ya da Edge'de sol menüden **Kumanda ile sür** sayfasını a
 | G12 | Sol menüde Bez Yelken seç, Start, dümene dokunma | Tekne rüzgara doğru orsalar (E5 ile aynı). Sol menüdeki bir ayarı değiştirmek sürüşü baştan başlatır. |
 
 Otomatik karşılığı: `test_js_*` testleri fiziği ve otopilotu Chrome'un motorunda (V8) Python ile karşılaştırır. Bunlar için `.venv/Scripts/python -m pip install mini-racer` gerekir; kurulu değilse atlanır. Kumandanın kendisini otomatik test edemiyoruz, onun için G1–G7 elle yapılmalı.
+
+## H. Tramola sayfası (`/tramola`)
+
+Gerçek platform (v1, 52,4 kg), 10 kt, otomatik trim açık. Süreler kanat / bez.
+
+| # | Ne yapılır | Beklenen |
+|---|------------|----------|
+| H1 | Sayfayı aç (senaryo **Yolda rüzgar dönüyor**) | Tekne 60 s boyunca **Rota** kipinde düz gider. 60. saniyede rüzgar oku 50° döner, rota ölü açıya girer, kip **Orsa** olur. **392 / 338 s**'de B'ye varır, 4 / 3 tramola. |
+| H2 | **B tam rüzgar üstünde** | Koridorun içinde zikzak, 6 tramola, **519 / 482 s**. |
+| H3 | **Ölü açıda durarak başla** | İlk kip kırmızı **Ölü açıdan çıkış**: hız göstergesinde "geri" yazar, dümen ters tarafa döner. Sonra 4 tramola, **454 / 421 s**. |
+| H4 | Kip şeridinde turuncu parçaya tıkla, **Takip** | Tramolanın başına gider. Pruva ölü açı diliminin içinden geçer; geçince yelken boşlanır. |
+| H5 | **Özet** sekmesi | Manevra tablosunda her tramolanın süresi, hız kaybı ve rüzgar üstü kazancı. Satıra tıklayınca o ana gider. |
+| H6 | Bez yelken, 18 kt, H2 senaryosu, ayarlardan ıskota hızı **3°/s** | "Süre doldu": yelken yetişemez, tekne tekrar tekrar ölü açıda kalır. 15°/s'de varır. |
+| H7 | Orsa açısını **40°** yap | Bez yelkende sarı uyarı: ölü açı sınırına çok yakın. |
+
+Otomatik karşılığı: `tests/test_tramola.py`.

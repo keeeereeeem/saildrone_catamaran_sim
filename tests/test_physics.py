@@ -373,11 +373,11 @@ def test_route_phases_are_ordered_and_consistent(sail):
     assert 0.8 < ph["eff"] <= 1.0
 
 
-def test_ui_three_separate_pages():
-    """Kokpit, A→B Rota ve Kumanda üç ayrı sayfadır; her biri hatasız açılır."""
+def test_ui_separate_pages():
+    """Kokpit, A→B Rota, Tramola ve Kumanda ayrı sayfalardır; her biri hatasız açılır."""
     at = _app()
     urls = {i.get("url_pathname") for i in at._registered_pages.values()}
-    assert {app.ROUTE_URL, app.DRIVE_URL} <= urls and len(urls) == 3
+    assert {app.ROUTE_URL, app.TACK_URL, app.DRIVE_URL} <= urls and len(urls) == 4
     assert not at.exception and "Kumanda ile sür" not in _page_text(at)
     _goto_page(at, app.DRIVE_URL)
     assert not at.exception and "Kumanda ile sür" in _page_text(at)
