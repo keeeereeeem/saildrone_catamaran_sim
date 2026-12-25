@@ -4,12 +4,12 @@ Fizik: app.py. Mekanik girdiler: Kişi 2, detay/mekanik/direk_bumba.md."""
 import csv, json, math, os
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
-from cozucu import app, np, duz, en_dar_aci
+from cozucu import V1, app, np, duz, en_dar_aci
 
 BURASI = os.path.dirname(os.path.abspath(__file__))
 KT, G = app.KT2MS, app.G
 # --- Kişi 2'nin CAD ölçüleri (z = 0 iskelet üstü) ---
-M = app.Params().mass        # kg, 50 kg tekne (batarya dahil, Kişi 2) + 2,4 kg direk, bumba ve yelken (Kişi 3)
+M = V1.mass        # kg, 50 kg tekne (batarya dahil, Kişi 2) + 2,4 kg direk, bumba ve yelken (Kişi 3)
 T = 0.142                    # m, bu kütlede su çekimi (ortak plan, CAD hacminden)
 Z_SU = -(0.270 - T)          # m, su hattı; kaideden iskelete 270 mm
 Z_YELKEN_ALTI = 0.190        # m, basınç merkezi 0,667 − 1,43/3 (A seçeneği); B seçeneğinde +0,03
@@ -35,7 +35,7 @@ def kol(luff, ek=0.0):
 
 def tekne(S, x=X_DIREK, ek=0.0):
     luff, foot = ALANLAR[S]
-    return replace(app.Params(), A_soft=S, boom_len=foot, x_mast=x, h_CE=kol(luff, ek))
+    return replace(V1, A_soft=S, boom_len=foot, x_mast=x, h_CE=kol(luff, ek))
 
 
 def _is(a):
@@ -54,7 +54,7 @@ def duran(S, tws, ek=0.0):
     q = 0.5 * app.RHO_AIR * (tws * KT) ** 2
     A, CL, CD = EGRI["yuksek"]
     cn = max(float(np.hypot(np.interp(a, A, CL), np.interp(a, A, CD))) for a in range(8, 91))
-    F = q * (S * cn + app.Params().CDA_windage)
+    F = q * (S * cn + V1.CDA_windage)
     return F, F * kol(ALANLAR[S][0], ek)
 
 
@@ -64,7 +64,7 @@ def kural(beta):
 
 
 def rm(kg):
-    return replace(app.Params(), mass=kg).righting_moment
+    return replace(V1, mass=kg).righting_moment
 
 
 def boyuna(kg=0.25):
@@ -89,7 +89,7 @@ def main():
     with ProcessPoolExecutor() as ex:
         R = dict(zip(isler, ex.map(_is, isler, chunksize=9)))
     K, xf, Aw = boyuna()
-    RM = app.Params().righting_moment
+    RM = V1.righting_moment
     s = {"RM": RM, "K_boyuna": K, "xf": xf, "Aw": Aw, "alan": {}, "egri": {}, "direk": {}}
     for S, (luff, foot) in ALANLAR.items():
         o = {"luff": luff, "foot": foot, "kol": kol(luff), "kol_B": kol(luff, 0.03), "AR": luff ** 2 / S}

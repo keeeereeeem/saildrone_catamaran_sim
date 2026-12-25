@@ -7,6 +7,8 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
 import numpy as np
 import app
 
+# Eski raporların (yelken_boyutlandirma.md, v1_analiz.md) teknesi; app.py varsayılanı artık v2 (0,75 m², 55,2 kg).
+V1 = app.Params(mass=52.4, hull_B=0.326, Cb=0.513, A_soft=0.50, x_mast=0.27, boom_len=0.70, h_CE=0.91, S_corr=1.0, CDA_motor=0.0)
 DMAX = 30.0        # °, bu açıdan büyük dümen gerekiyorsa "düz gidemez" sayılır
 
 

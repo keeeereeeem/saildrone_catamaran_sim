@@ -4,11 +4,11 @@ Fizik app.py'den; düz giden teknenin dengesi cozucu.duz, devrilme ve baş batma
 import json, math, os, sys
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
-from cozucu import app, np, duz, en_dar_aci
+from cozucu import V1, app, np, duz, en_dar_aci
 import analiz
 
 BURASI = os.path.dirname(os.path.abspath(__file__))
-KT, P = app.KT2MS, app.Params()            # app.py varsayılanı = v1 (0,50 m², 52,4 kg, kol 0,91 m)
+KT, P = app.KT2MS, V1                      # v1: 0,50 m², 52,4 kg, kol 0,91 m
 RUZGAR, ACI = (5, 10, 15, 18), (45, 55, 60, 75, 90, 105, 120, 135, 150, 165)
 KUTLE = (50.0, 52.4, 55.0, 60.0)
 CR = (0.004, 0.010, 0.020)                 # artık direnç katsayısı: simülasyondaki değer ve iki kötümser deneme
@@ -42,7 +42,7 @@ def polar(a):
 def zikzak(a):
     """200 m rüzgâr üstündeki noktaya tramolayla gidiş (app.simulate_tack)."""
     tws, vinc, B, tmax = a
-    tk = app.Tacker(sheet_rate=float(vinc))
+    tk = app.Tacker(twa_up=55.0, motor=0.0, sheet_rate=float(vinc))
     ap = app.Autopilot(rud_max=app.RUD_MAX_BOAT)
     rt = app.tack_start((0, 0), (0, B), 55, tws, "opt", 0, "soft", P, tk)
     tk = replace(tk, t_max=tmax or app.tack_time_limit(rt["L"], rt["V_up"]))
