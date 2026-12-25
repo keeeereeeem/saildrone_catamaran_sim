@@ -43,7 +43,7 @@ def zikzak(a):
     """200 m rüzgâr üstündeki noktaya tramolayla gidiş (app.simulate_tack)."""
     tws, vinc, B, tmax = a
     tk = app.Tacker(twa_up=55.0, motor=0.0, sheet_rate=float(vinc))
-    ap = app.Autopilot(rud_max=app.RUD_MAX_BOAT)
+    ap = app.Autopilot(rud_max=app.RUD_MAX_BOAT, kd_h=0.8)      # v1 raporundaki sönüm; varsayılan artık 1.2
     rt = app.tack_start((0, 0), (0, B), 55, tws, "opt", 0, "soft", P, tk)
     tk = replace(tk, t_max=tmax or app.tack_time_limit(rt["L"], rt["V_up"]))
     r = app.simulate_tack(rt, tk, ap, tws, "opt", 0, "soft", P)

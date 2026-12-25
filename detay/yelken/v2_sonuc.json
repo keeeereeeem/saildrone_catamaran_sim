@@ -1463,19 +1463,19 @@
     "vardi": true,
     "manevra": 9,
     "sure_s": 832,
-    "motor_s": 66.75
+    "motor_s": 67.25
    },
    "10": {
     "vardi": true,
     "manevra": 9,
     "sure_s": 518,
-    "motor_s": 67.75
+    "motor_s": 67.5
    },
    "13.6": {
     "vardi": true,
     "manevra": 9,
     "sure_s": 394,
-    "motor_s": 69.75
+    "motor_s": 69.5
    }
   },
   "kilitli": {
@@ -1483,19 +1483,19 @@
     "vardi": true,
     "manevra": 8,
     "sure_s": 1000,
-    "motor_s": 64.75
+    "motor_s": 64.5
    },
    "10": {
     "vardi": true,
     "manevra": 8,
     "sure_s": 622,
-    "motor_s": 62.5
+    "motor_s": 62.25
    },
    "13.6": {
     "vardi": true,
     "manevra": 8,
-    "sure_s": 472,
-    "motor_s": 63.75
+    "sure_s": 471,
+    "motor_s": 63.5
    }
   }
  }

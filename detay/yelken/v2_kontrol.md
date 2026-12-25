@@ -87,8 +87,8 @@ En az itiş (ilk deneme, direk 0,23 m = Z −850, pervane kilitli; 12 rüzgâr �
 | Rüzgâr | Pervane kilitli | Pervane serbest | Motorun toplam çalışması |
 |---|---|---|---|
 | 6 kt | 1000 s | 832 s | 65–67 s |
-| 10 kt | 622 s | 518 s | 63–68 s |
-| 13,6 kt | 472 s | 394 s | 64–70 s |
+| 10 kt | 622 s | 518 s | 62–68 s |
+| 13,6 kt | 471 s | 394 s | 64–70 s |
 
 Direk yeri, 10 N ve 70° orsayla (45 senaryo: yukarıdakiler ve 10 rastgele daha):
 
@@ -103,9 +103,12 @@ Direnç 0,030 m² olursa 0,23 m'de de yetmiyor (13 / 35); bu yüzden motorun dir
 
 | İtiş | Serbest (0,009 m²) | Kilitli (0,020 m²) | %25 fazla (0,025 m²) | %50 fazla (0,030 m²) |
 |---|---|---|---|---|
-| 6 N | 57 / 57 | 57 / 57 | 49 / 57 | 21 / 57 |
-| **10 N** | 57 / 57 | **57 / 57** | 57 / 57 (sık takılarak) | 24 / 57 |
+| 6 N | 57 / 57 | 57 / 57 | 57 / 57 (sık takılarak) | 25 / 57 |
+| **10 N** | 57 / 57 | **57 / 57** | 57 / 57 (sık takılarak) | 25 / 57 |
 | 20 N | 57 / 57 | 57 / 57 | 57 / 57 (sık takılarak) | 25 / 57 |
+
+Bu tablo, otopilotun dönüş sönümü 0,8'den 1,2'ye çıkarıldıktan sonra yenilendi (Rota düzeltmesi). Aynı ayarla Z −810 hâlâ yetmiyor:
+10 N ile 47 / 57, 20 N ile 51 / 57. Yukarıdaki 35 ve 45 senaryoluk iki ilk deneme tablosu eski sönümledir.
 
 10 N, kilitli pervaneyle tramola başına ortalama 8–9 s çalışıyor. Direnç 0,030 m² ise itişi artırmak da çözmüyor: 10 kt'ta
 düz gidilebilen en dar açı 77°'ye çıkıyor (0,020 m²'de 61°, 0,025 m²'de 68°), yani 70°'lik orsa tutmuyor. 80° orsa ve 10 N ile
@@ -145,8 +148,10 @@ v1 CAD paketi de direği Z −854'e koyuyordu. Belgedeki Z −810'da ise direk e
 
 Neden: tekne tramolada yavaşlıyor, yelken onu yeniden rüzgâra döndürüyor ve dümen bunu karşılayamıyor. Motorun direnci tekneyi daha da yavaşlatıyor.
 
-Motor yardımı yalnız Tramola sayfasındadır. A→B Rota sayfasında kilitli pervaneyle 70° ve 90°'lik rotalarda tekne çizginin 10–30 m dışından
-başlarsa ölü açıya girip takılabiliyor.
+Motor yardımı yalnız Tramola sayfasındadır. A→B Rota sayfasında otopilot pruvayı rüzgâra en çok, dümenin 11°'yi aşmadığı açıya kadar
+yaklaştırır (motor sudayken 4 / 5 / 10 / 13,6 kt'ta 68,2° / 67,5° / 65,5° / 64,9°) ve dümenin suyla açısını 21°'de tutar. 200 m'lik 80–160° rotalarda,
+çizginin 30 m dışına kadar başlayan tekne çizgiye oturuyor. 70° rotada rüzgâraltından başlarsa manevra payı çok az: 15 m'den ancak 7 kt ve
+üstünde, 30 m'den hiçbir rüzgârda 200 m içinde çizgiye yetişemiyor; orada Tramola sayfası kullanılmalı.
 
 `tests/test_tramola.py`: tramola mantığı motorsuz ve 0,25 m direkle, varsayılan tekne `test_motor_assist_*` ile sınanır; yardımsız kilitli pervane beklenen hatadır.
 
