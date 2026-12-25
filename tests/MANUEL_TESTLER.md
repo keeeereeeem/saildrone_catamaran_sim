@@ -77,6 +77,7 @@ Ayar: sol menüden **A→B Rota** sayfası, varsayılan senaryo (A 0,0 · B 200,
 | F2 | Bir grafiğin üstündeki menüden başka parametre seç (ör. **Dönme momentleri**) | Grafik o parametreye geçer, çok serili grafiklerde renk açıklaması görünür. Sayfa yenilense de seçim kalır. |
 | F3 | Sağ paneldeki **Özet** sekmesi | Oturma başladı **59.0 s**, Rotaya oturdu **81.0 s**, Aşım **0.07 m**, En büyük dümen **−35°**, Rotada dümen **−0.2° ±0.2**, Yol verimi **%95**. Evre tablosunda dümen ortalaması Yaklaşma −8.2°, Oturma +4.7°, Rotada −0.2° olmalı. |
 | F4 | Özet sekmesinden **CSV · Excel (Türkçe)** indirip Excel'de aç | 756 satır, 44 sütun; sütunlar ayrı ve ondalıklar virgüllü görünür. Python/MATLAB için **CSV · standart** kullanılır. |
+| F5 | Bez yelken, diğer ayarlar varsayılan (gerçek tekne, motor suda) | Tekne çizgiye döner: Oturma **72 s**, Rotada **101 s**, B hizası **235 s**. Hedef pruva yaklaşırken **65.5°**'de kalır; tekne ölü açıya girmez. |
 
 ## G. Kumanda sayfası (`/kumanda`)
 
@@ -86,7 +87,7 @@ Hazırlık: Chrome ya da Edge'de sol menüden **Kumanda ile sür** sayfasını a
 |---|------------|----------|
 | G1 | Kumandada bir tuşa bas | Sağ üstte yeşil **🎮 Kumanda bağlı**, panelde kumandanın adı görünür. Sarı "Standart olmayan eşleme" uyarısı çıkarsa tuş numaraları farklı olabilir. |
 | G2 | **Start** (PS: Options) | Zaman ilerler, tekne yol alır (başlangıç 2.76 kt). Tekrar Start: duraklar. |
-| G3 | Sol çubuğu yarım **sağa** it, sonra bırak | Dümen δr + olur, pruva artar (sancağa döner). Bırakınca dümen 0'a döner. Tam itişte dümen ±35°. |
+| G3 | Sol çubuğu yarım **sağa** it, sonra bırak | Dümen δr + olur, pruva artar (sancağa döner). Bırakınca dümen 0'a döner. Tam itişte dümen ±29°. |
 | G4 | **RB**'ye 2 kez bas, çubuğa dokunma | Dümen trimi +2°, dümen +2°'de kalır. **LB** azaltır. |
 | G5 | Sağ çubuğu sola it | "Oto trim: kapalı" olur, yelken açısı değişir. Sert kanatta sağ/sol açıyı döndürür; bez yelkende sağ kaçırır, sol toplar. |
 | G6 | **A** (PS: ✕) | Oto trim tekrar açılır, yelken en iyi açıya döner. |

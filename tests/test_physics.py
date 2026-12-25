@@ -283,11 +283,12 @@ def route(sail="wing", B=(200, 0), e0=30, he=0, p=P, **ap):
     return app.simulate_route((0, 0), B, e0, he, 10, "opt", 0, sail, p, replace(app.Autopilot(), **ap))
 
 
+@pytest.mark.parametrize("p", (P, P_MOTORSUZ), ids=("motor_suda", "motorsuz"))
 @pytest.mark.parametrize("sail", SAILS)
 @pytest.mark.parametrize("e0", (30, -30))
-def test_route_converges_onto_line_and_reaches_B(sail, e0):
+def test_route_converges_onto_line_and_reaches_B(sail, e0, p):
     """A'nın 30 m dışından başlayan tekne rotaya oturur (|e| < 0.5 m, aşım < 1 m) ve B'ye ulaşır."""
-    r = route(sail, e0=e0, p=P_MOTORSUZ)
+    r = route(sail, e0=e0, p=p)
     assert r["status"] == "reached"
     assert abs(r["e"][-1]) < 0.5
     overshoot = -r["e"].min() if e0 > 0 else r["e"].max()
@@ -300,6 +301,26 @@ def test_route_cog_follows_track_with_leeway_feedforward():
     late = r["t"] > r["t_end"] - 20
     assert abs(app.wrap180(np.mean(r["cog"][late]) - r["chi"])) < 1.0
     assert abs(app.wrap180(np.mean(r["h"][late]) - r["chi"]) + np.mean(r["lam"][late])) < 1.0
+
+
+def test_hold_limit_keeps_rudder_in_reserve():
+    """Rota otopilotunun en dar açısı: motorsuz teknede ölü açı + 3°; motor sudayken daha geniş, çünkü o açıda düz gitmek
+    dümenin yarısını yiyor. Bulunan açıda gereken dümen RUD_HOLD'dan büyük olmamalı (bağımsız çözücüyle)."""
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(app.__file__), "detay", "yelken"))
+    from cozucu import duz
+    assert app.hold_limit(10, "opt", 0, "soft", P_MOTORSUZ) == app.nogo_limit(10, "soft", P_MOTORSUZ) + 3.0
+    for tws in (5, 10, 13.6):
+        h = app.hold_limit(tws, "opt", 0, "soft", P)
+        assert app.nogo_limit(tws, "soft", P) + 3.0 < h < 70.0
+        assert abs(duz(h, tws, P)["dumen"]) == pytest.approx(app.RUD_HOLD, abs=0.1)
+
+
+def test_route_rudder_never_stalls():
+    """Dümenin yerel akışa göre açısı a_rud'u aşmaz: 35°'ye basılan dümen tutunmayı kaybediyor, tekne ölü açıya kaçıyordu."""
+    r = route("soft", e0=-30)
+    flow = np.degrees(np.arctan2(r["v"] + np.radians(r["r"]) * P.x_rud, r["u"])) + r["dr"]
+    assert np.abs(flow).max() < app.Autopilot().a_rud + 1.0 and np.abs(r["dr"]).max() <= app.RUD_MAX_BOAT + 1e-9
 
 
 def test_route_rudder_limits_respected():
@@ -542,6 +563,24 @@ def test_js_autopilot_route_identical(js, sail, e0, he):
     j = json.loads(_jscall(js, "SIM.simulateRoute(rt.st0, rt, ap, env, 90)", rt=rt, ap=apd, env=env))
     for k in ("x", "y", "h", "dr", "e"):
         assert np.allclose(j[k], r[k], atol=1e-7), k
+
+
+@pytest.mark.parametrize("tws", (5, 10, 13.6))
+def test_route_returns_to_line_with_motor_in_water(js, tws):
+    """Motor sudayken, çizginin iki yanından ve 80°–150° rotalarda tekne 200 m içinde çizgiye oturur (JS kopyasıyla)."""
+    import json
+    env, ap = app.sim_env(tws, "opt", 0, "soft", P), app.Autopilot()
+    apd = {k: getattr(ap, k) for k in ap.__dataclass_fields__}
+    for crs in (80, 90, 100, 110, 120, 150):
+        for e0 in (-30, 5, 30):
+            B = (200 * math.sin(math.radians(crs)), 200 * math.cos(math.radians(crs)))
+            rt = app.route_js(app.route_start((0, 0), B, e0, 0, tws, "opt", 0, "soft", P))
+            j = json.loads(_jscall(js, "SIM.simulateRoute(rt.st0, rt, ap, env, T)", rt=rt, ap=apd, env=env,
+                                   T=60 + 3 * 230 / rt["V_ref"]))
+            s = [(x - rt["A"][0]) * rt["t_hat"][0] + (y - rt["A"][1]) * rt["t_hat"][1] for x, y in zip(j["x"], j["y"])]
+            i = next((k for k, q in enumerate(s) if q >= rt["L"]), None)
+            assert i is not None and abs(j["e"][i]) < 1.0, (crs, e0)
+            assert max(map(abs, j["e"][:i])) < abs(e0) + 5.0, (crs, e0)
 
 
 # ----------------------------------------------------------------------------
