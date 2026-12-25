@@ -706,6 +706,63 @@ def nogo_limit(tws_kt, sail_type, p):
     return hi
 
 
+@persistent_lru(maxsize=64)
+def hold_limit(tws_kt, trim_auto, trim_manual, sail_type, p):
+    """Rota otopilotunun pruvayı rüzgara en çok yaklaştıracağı açı (TWA, °). Düz gidişte (r = 0, ΣY = ΣN = 0) itiş ileri
+    kalmalı ve gereken dümen RUD_HOLD'u aşmamalı; dümenin gerisi düzeltmeye kalır. nogo_limit dümen ortadayken bulunur,
+    motor suda sürüklerken tekne o kadar dar açıda rotasını tutamaz. En az nogo_limit + 3°."""
+    lim = nogo_limit(tws_kt, sail_type, p)
+    if lim is None or (sail_type == "wing" and not trim_auto):         # elle kanat açısı iki kontrada simetrik değil
+        return None if lim is None else lim + 3.0
+
+    def balance(V, twa, q):
+        """Verilen hızda ΣY = ΣN = 0 (sönümlü Newton): ([yan kayma, dümen] rad, kalan itiş) ya da None."""
+        def f(q):
+            b = body_forces(V * math.cos(q[0]), V * math.sin(q[0]), 0.0, twa, tws_kt, q[1], trim_auto, trim_manual, sail_type, p)
+            return np.array([b["Y"], b["N"]]), b["X"]
+        for _ in range(25):
+            F, X = f(q)
+            if np.abs(F).max() < 1e-6:
+                return q, X
+            J = np.column_stack([(f(q + d)[0] - F) / 1e-6 for d in (np.array([1e-6, 0.0]), np.array([0.0, 1e-6]))])
+            if abs(np.linalg.det(J)) < 1e-9:
+                return None
+            q = q - np.clip(np.linalg.solve(J, F), -0.2, 0.2)
+            if np.abs(q).max() > 1.2:
+                return None
+        return None
+
+    def holds(twa):
+        q, V_fast = np.zeros(2), None
+        for V in np.geomspace(0.05, 0.9 * tws_kt * KT2MS, 26)[::-1]:   # hızlıdan yavaşa; çözüm bir öncekinden başlar
+            s = balance(V, twa, q)
+            if s is None:
+                q, V_fast = np.zeros(2), None
+                continue
+            q = s[0]
+            if s[1] > 0 and V_fast is not None:                        # denge hızı V ile V_fast arasında
+                lo, hi = V, V_fast
+                for _ in range(10):
+                    mid = 0.5 * (lo + hi)
+                    s = balance(mid, twa, q)
+                    if s is None:
+                        return False
+                    q = s[0]
+                    lo, hi = (mid, hi) if s[1] > 0 else (lo, mid)
+                return abs(math.degrees(q[1])) <= RUD_HOLD
+            V_fast = V
+        return False
+
+    hi = next((a for a in (90.0, 120.0) if holds(a)), None)
+    lo = lim + 3.0
+    if hi is None or holds(lo):
+        return lo
+    while hi - lo > 0.2:
+        mid = 0.5 * (lo + hi)
+        lo, hi = (lo, mid) if holds(mid) else (mid, hi)
+    return hi
+
+
 def predict_path(heading, tws_kt, delta_r, trim_auto, trim_manual, sail_type, p, horizon, dt=0.025,
                  init=None):
     """DİNAMİK rota: 3-DOF hareket denklemleri RK4 ile entegre edilir (durağan denge yalnız başlangıç).
@@ -772,10 +829,15 @@ def nogo_trap(path, tws_kt, delta_r, trim_auto, trim_manual, sail_type, p, lim, 
 #   dt = 0.025 s). Tek fark: dümen açısı sabit değil, her adımda otopilottan gelir (ZOH).
 #   Dış döngü:  sapma e (rotanın sancağı +) → pruva düzeltmesi Δψ = −(Kp·e + Ki·∫e + Kd·ė), |Δψ| ≤ Δψmax
 #               hedef pruva ψ* = χ + Δψ − λ   (χ: A→B rota açısı, λ: yan kayma; ileri besleme)
-#               ψ* ölü açıya düşerse ölü açı sınırına (+3°) çekilir (zikzakla gidiş: aşağıdaki Tramola bölümü).
-#   İç döngü:   pruva hatası ε = ψ* − ψ → dümen δr = g·(Kp·ε + Ki·∫ε − Kd·r), |δr| ≤ δr_max,
+#               ψ* rüzgara fazla yaklaşırsa düz gidilebilen en dar açıya (hold_limit) çekilir (zikzakla gidiş:
+#               aşağıdaki Tramola bölümü).
+#   İç döngü:   pruva hatası ε = ψ* − ψ → dümen δr = g·(Kp·ε + Ki·∫ε − Kd·r), |δr| ≤ δr_max ve akışa göre ≤ a_rud,
 #               servo hız sınırı; g = (V_ref/V)² hıza göre kazanç (dümen etkinliği ∝ V²).
 # ----------------------------------------------------------------------------
+RUD_MAX_BOAT = 29.0        # °: platformun ölçülen dümen sınırı (kokpit kaydırıcısı 35°'ye kadar izin verir)
+RUD_HOLD = 11.0            # °: Rota'da düz giderken gereken dümen en çok bu kadar olsun; kullanılabilir 21°'nin (a_rud) yarısı yedekte kalır
+
+
 @dataclass(frozen=True)
 class Autopilot:
     kp_e: float = 6.0           # °/m       dış döngü P
@@ -784,8 +846,9 @@ class Autopilot:
     dpsi_max: float = 45.0      # °         en büyük yaklaşma açısı
     kp_h: float = 1.0           # °/°       iç döngü P
     ki_h: float = 0.05          # °/(°·s)   iç döngü I
-    kd_h: float = 0.8           # °/(°/s)   iç döngü D (dönüş hızı r üzerinden)
-    rud_max: float = 35.0       # °         dümen sınırı (kokpit kaydırıcısıyla aynı)
+    kd_h: float = 1.2           # °/(°/s)   iç döngü D (dönüş hızı r üzerinden); 0.8 ile tekne 4 kt'ta sınırı aşıp takılıyordu
+    rud_max: float = RUD_MAX_BOAT   # °     dümen sınırı (platformun ölçülen sınırı)
+    a_rud: float = 21.0         # °         dümenin yerel akışa göre en büyük hücum açısı; aşılırsa dümen tutunmayı kaybeder ve tekne dönemez
     rud_rate: float = 90.0      # °/s       dümen servosu hız sınırı
     leeway_ff: bool = True      # ileri besleme: yan kayma telafisi
     gain_sched: bool = True     # hıza göre iç döngü kazancı
@@ -810,7 +873,7 @@ def route_start(A, B, e0, head_err, tws_kt, trim_auto, trim_manual, sail_type, p
     Lr = float(np.hypot(*(B - A)))
     chi = math.degrees(math.atan2(B[0] - A[0], B[1] - A[1])) % 360.0
     t_hat, n_hat = compass_unit(chi), compass_unit(chi + 90.0)          # n: rotanın sancak tarafı (+e)
-    lim = nogo_limit(tws_kt, sail_type, p)
+    lim, hold = nogo_limit(tws_kt, sail_type, p), hold_limit(tws_kt, trim_auto, trim_manual, sail_type, p)
     h0 = (chi + head_err) % 360.0
     P0 = A + e0 * n_hat
     eq0 = solve_equilibrium(h0, tws_kt, 0, trim_auto, trim_manual, sail_type, p)
@@ -820,8 +883,8 @@ def route_start(A, B, e0, head_err, tws_kt, trim_auto, trim_manual, sail_type, p
         u0, v0, r0 = eq0["V"] * math.cos(lam0), eq0["V"] * math.sin(lam0), math.radians(eq0["r"])
     eq_t = solve_equilibrium(chi, tws_kt, 0, trim_auto, trim_manual, sail_type, p)
     V_ref = eq_t["V"] if eq_t["V"] > 0 else max(eq0["V"], 0.5)
-    track_nogo = lim is not None and abs(wrap180(chi - WIND_FROM_DEG)) < lim
-    return dict(A=A, B=B, L=Lr, chi=chi, t_hat=t_hat, n_hat=n_hat, lim=lim, h0=h0, P0=P0, V_ref=V_ref,
+    track_nogo = hold is not None and abs(wrap180(chi - WIND_FROM_DEG)) < hold
+    return dict(A=A, B=B, L=Lr, chi=chi, t_hat=t_hat, n_hat=n_hat, lim=lim, hold=hold, h0=h0, P0=P0, V_ref=V_ref,
                 track_nogo=track_nogo, st0=(float(P0[0]), float(P0[1]), h0, u0, v0, r0))
 
 
@@ -832,7 +895,7 @@ def simulate_route(A, B, e0, head_err, tws_kt, trim_auto, trim_manual, sail_type
     Bitiş: rota boyunca B hizası geçildiğinde, tekne 30 s durursa ya da süre dolunca."""
     rs = route_start(A, B, e0, head_err, tws_kt, trim_auto, trim_manual, sail_type, p)
     A, B, Lr, chi, t_hat, n_hat = rs["A"], rs["B"], rs["L"], rs["chi"], rs["t_hat"], rs["n_hat"]
-    lim, h0, P0, V_ref, track_nogo = rs["lim"], rs["h0"], rs["P0"], rs["V_ref"], rs["track_nogo"]
+    lim, hold, h0, P0, V_ref, track_nogo = rs["lim"], rs["hold"], rs["h0"], rs["P0"], rs["V_ref"], rs["track_nogo"]
     if t_max is None:
         t_max = min(1200.0, 60.0 + 3.0 * (Lr + abs(e0)) / max(V_ref, 0.3))
 
@@ -867,10 +930,10 @@ def simulate_route(A, B, e0, head_err, tws_kt, trim_auto, trim_manual, sail_type
         psi_star = chi + dpsi + o_FF
         clamp = False
         twa_star = wrap180(psi_star - WIND_FROM_DEG)
-        if lim is not None and abs(twa_star) < lim + 3.0:              # ölü açıya hedef verilmez
+        if hold is not None and abs(twa_star) < hold:                  # düz gidilemeyen açıya hedef verilmez
             side = math.copysign(1.0, twa_star) if abs(twa_star) > 1e-6 else \
                 math.copysign(1.0, wrap180(h - WIND_FROM_DEG) or 1.0)
-            psi_star, clamp = WIND_FROM_DEG + side * (lim + 3.0), True
+            psi_star, clamp = WIND_FROM_DEG + side * hold, True
 
         # --- İç döngü: pruva hatası → dümen ---
         eps = wrap180(psi_star - h)
@@ -878,7 +941,7 @@ def simulate_route(A, B, e0, head_err, tws_kt, trim_auto, trim_manual, sail_type
         i_P, i_D = g * ap.kp_h * eps, -g * ap.kd_h * math.degrees(r)
         i_I = g * ap.ki_h * I_h
         cmd_raw = i_P + i_I + i_D
-        cmd = max(-ap.rud_max, min(ap.rud_max, cmd_raw))
+        cmd = stall_free_rudder(cmd_raw, u, v, r, p, ap.a_rud, ap.rud_max)
         if cmd == cmd_raw and ap.ki_h > 0:
             I_h = max(-10.0 / ap.ki_h, min(10.0 / ap.ki_h, I_h + eps * dt))
         dr += max(-ap.rud_rate * dt, min(ap.rud_rate * dt, cmd - dr))  # servo
@@ -914,7 +977,7 @@ def simulate_route(A, B, e0, head_err, tws_kt, trim_auto, trim_manual, sail_type
         k4, _ = _route_deriv(st + dt * k3, d_r, tws_kt, trim_auto, trim_manual, sail_type, p)
         st = st + dt / 6.0 * (k1 + 2 * k2 + 2 * k3 + k4)
     out = {k_: np.asarray(v_) for k_, v_ in rec.items()}
-    out.update(A=A, B=B, P0=P0, h0=h0, chi=chi, L=Lr, lim=lim, V_ref=V_ref, status=status,
+    out.update(A=A, B=B, P0=P0, h0=h0, chi=chi, L=Lr, lim=lim, hold=hold, V_ref=V_ref, status=status,
                t_end=float(out["t"][-1]), track_nogo=track_nogo, t_max=t_max)
     return out
 
@@ -934,7 +997,6 @@ def simulate_route(A, B, e0, head_err, tws_kt, trim_auto, trim_manual, sail_type
 TACK_MODES = ("Rota", "Orsa", "Tramola", "Ölü açıdan çıkış", "Hızlanma")
 MOTOR_MODES = (2, 4)       # motor yardımının açık olduğu kipler
 CDA_MOTOR_ON = 0.005       # m²: pervane dönerken yalnız boru + motor gövdesi sürükler; kanatların etkisi net itişin içinde
-RUD_MAX_BOAT = 29.0        # °: platformun ölçülen dümen sınırı (kokpit kaydırıcısı 35°'ye kadar izin verir)
 
 
 @dataclass(frozen=True)
@@ -1226,7 +1288,7 @@ def sim_env(tws_kt, trim_auto, trim_manual, sail_type, p):
 def route_js(rs):
     """route_start çıktısının sim_physics.js autopilot() girdisi."""
     return dict(A=rs["A"].tolist(), B=rs["B"].tolist(), L=rs["L"], chi=rs["chi"], t_hat=rs["t_hat"].tolist(),
-                n_hat=rs["n_hat"].tolist(), lim=rs["lim"], V_ref=rs["V_ref"], st0=list(rs["st0"]),
+                n_hat=rs["n_hat"].tolist(), lim=rs["lim"], hold=rs["hold"], V_ref=rs["V_ref"], st0=list(rs["st0"]),
                 track_nogo=rs["track_nogo"])
 
 
@@ -1801,8 +1863,8 @@ def route_page(sail_type, tws_kt, trim_auto, trim_manual, p):
     rt = _route_start_cached((ax, ay), (bx, by), e0, he, tws_kt, trim_auto, trim_manual, sail_type, astuple(p))
     twa_t = abs(wrap180(rt["chi"] - WIND_FROM_DEG))
     lim = rt["lim"]
-    nogo_txt = (f"Rota ölü açıda: rota TWA {twa_t:.0f}° < ölü açı sınırı ±{lim:.1f}°. Tekne bu doğru boyunca "
-                "gidemez; otopilot hedef pruvayı ölü açı sınırında tutar. Zikzakla gidiş için Tramola sayfasını kullan."
+    nogo_txt = (f"Rota ölü açıda: rota TWA {twa_t:.0f}° < rotası tutulabilen en dar açı ±{rt['hold']:.1f}°. Tekne bu doğru "
+                "boyunca gidemez; otopilot hedef pruvayı bu açıda tutar. Zikzakla gidiş için Tramola sayfasını kullan."
                 if rt["track_nogo"] else None)
     # Benzetimin kendisi tarayıcıda koşar (route_view.html: routeRun = simulate_route'un birebir karşılığı);
     # varış süresi, son sapma, evreler, özet tablosu ve CSV pencerenin "Özet" sekmesindedir.
@@ -1810,7 +1872,7 @@ def route_page(sail_type, tws_kt, trim_auto, trim_manual, p):
         _card("Rota açısı χ", f"{rt['chi']:.1f}", "°", "#2DD4BF", "A'dan B'ye pusula açısı (0° = Kuzey)."),
         _card("Mesafe", f"{rt['L']:.0f}", "m", "#38BDF8", "A–B doğrusunun uzunluğu."),
         _card("Rota TWA", f"{twa_t:.0f}", "°", "#EF4444" if rt["track_nogo"] else "#FBBF24",
-              nogo_txt or (f"Rota boyunca gerçek rüzgar açısı. Ölü açı sınırı ±{lim:.1f}°." if lim
+              nogo_txt or (f"Rota boyunca gerçek rüzgar açısı. Ölü açı sınırı ±{lim:.1f}°; otopilot ±{rt['hold']:.1f}°'den dar gitmez." if lim
                            else "Gerçek rüzgar açısı."), sub="⚠ ölü açıda" if nogo_txt else None),
     ])
     head.markdown(f'<div class="rt-head">{_RT_TITLE}{cards}</div>', unsafe_allow_html=True)

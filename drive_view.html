@@ -180,7 +180,7 @@ function ghostRun(rt, ap, env0, e0, DT) {
   let st = rt.st0.slice(), dr = 0.0, slow = 0.0, status = "time";
   const n = Math.round(tmax / DT);
   for (let k = 0; k <= n; k++) {
-    const a = SIM.autopilot(st, rt, ap, cs, DT);
+    const a = SIM.autopilot(st, rt, ap, cs, DT, env0.p);
     dr = SIM.servo(dr, a.cmd, ap.rud_rate, DT);
     const [k1] = SIM.deriv(st, dr * D2R, env0);
     if (k % 10 === 0) { gt.push(k * DT); gx.push(st[0]); gy.push(st[1]); }
@@ -294,7 +294,7 @@ function toggleRun() { setRun(!S.running); }
 // ---------------- Benzetim adımı (sim_physics.js: Python ile aynı fizik ve otopilot) ----------------
 let inp = { lx: 0, rx: 0 };
 function step() {
-  if (S.apOn) { S.a = SIM.autopilot(S.st, rt, ap, S.cs, DT); S.cmd = S.a.cmd; }
+  if (S.apOn) { S.a = SIM.autopilot(S.st, rt, ap, S.cs, DT, env.p); S.cmd = S.a.cmd; }
   else S.cmd = Math.max(-ap.rud_max, Math.min(ap.rud_max, inp.lx * ap.rud_max + S.rtrim));
   if (inp.rx && env.trim === "man") {
     const v = (SHEET ? Math.abs(env.trim_manual) : env.trim_manual) + 60 * inp.rx * DT;   // ıskota: yalnız |δs| anlamlı

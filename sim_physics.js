@@ -171,9 +171,9 @@ const SIM = (() => {
     return st.map((x, i) => x + m * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
   }
 
-  // Kaskad PID (simulate_route ile aynı). rt: { A, chi, t_hat, n_hat, lim, V_ref }, ap: Autopilot alanları,
+  // Kaskad PID (simulate_route ile aynı). rt: { A, chi, t_hat, n_hat, lim, hold, V_ref }, ap: Autopilot alanları,
   // cs: denetleyici durumu { I_e, I_h }. Dümen KOMUTUNU ve ara değerleri döndürür (servo dışarıda).
-  function autopilot(st, rt, ap, cs, dt) {
+  function autopilot(st, rt, ap, cs, dt, p) {
     const [x, y, h, u, v, r] = st;
     const rel = [x - rt.A[0], y - rt.A[1]];
     const e = rel[0] * rt.n_hat[0] + rel[1] * rt.n_hat[1];
@@ -187,14 +187,14 @@ const SIM = (() => {
     const o_FF = ap.leeway_ff && V > 0.1 ? -lam : 0.0;
     let psi_star = rt.chi + dpsi + o_FF, clamp = false;
     const twa_star = wrap180(psi_star - WIND_FROM_DEG);
-    if (rt.lim !== null && Math.abs(twa_star) < rt.lim + 3.0) {
+    if (rt.hold !== null && Math.abs(twa_star) < rt.hold) {           // düz gidilemeyen açıya hedef verilmez
       const side = Math.abs(twa_star) > 1e-6 ? copysign(1.0, twa_star) : copysign(1.0, wrap180(h - WIND_FROM_DEG) || 1.0);
-      psi_star = WIND_FROM_DEG + side * (rt.lim + 3.0); clamp = true;
+      psi_star = WIND_FROM_DEG + side * rt.hold; clamp = true;
     }
     const eps = wrap180(psi_star - h);
     const g = ap.gain_sched ? Math.min(3.0, Math.max(0.5, (rt.V_ref / Math.max(V, 0.2)) ** 2)) : 1.0;
     const i_P = g * ap.kp_h * eps, i_D = -g * ap.kd_h * (r * R2D), i_I = g * ap.ki_h * cs.I_h;
-    const cmd_raw = i_P + i_I + i_D, cmd = Math.max(-ap.rud_max, Math.min(ap.rud_max, cmd_raw));
+    const cmd_raw = i_P + i_I + i_D, cmd = stallFreeRudder(cmd_raw, u, v, r, p, ap.a_rud, ap.rud_max);
     if (cmd === cmd_raw && ap.ki_h > 0) cs.I_h = Math.max(-10.0 / ap.ki_h, Math.min(10.0 / ap.ki_h, cs.I_h + eps * dt));
     return { cmd, e, V, lam, psi_star, dpsi, o_P, o_I, o_D, o_FF, clamp, eps, g, i_P, i_I, i_D };
   }
@@ -205,7 +205,7 @@ const SIM = (() => {
     let st = st0.slice(), dr = 0.0;
     const cs = { I_e: 0.0, I_h: 0.0 }, rec = { t: [], x: [], y: [], h: [], u: [], v: [], r: [], dr: [], e: [] };
     for (let k = 0; k <= Math.round(t_max / dt); k++) {
-      const a = autopilot(st, rt, ap, cs, dt);
+      const a = autopilot(st, rt, ap, cs, dt, env.p);
       dr = servo(dr, a.cmd, ap.rud_rate, dt);
       const [k1] = deriv(st, dr * D2R, env);
       if (k % every === 0) {

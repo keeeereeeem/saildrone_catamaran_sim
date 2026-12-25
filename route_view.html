@@ -196,7 +196,7 @@ function routeRun(rt, ap, env, e0, DT) {
   const n = Math.round(tmax / DT);
   for (let k = 0; k <= n; k++) {
     const [x, y, h, u, v, r] = st;
-    const a = SIM.autopilot(st, rt, ap, cs, DT);
+    const a = SIM.autopilot(st, rt, ap, cs, DT, env.p);
     dr = SIM.servo(dr, a.cmd, ap.rud_rate, DT);
     const [k1, b] = SIM.deriv(st, dr * D2R, env);
     const s_al = (x - rt.A[0]) * rt.t_hat[0] + (y - rt.A[1]) * rt.t_hat[1];
