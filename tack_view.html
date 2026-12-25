@@ -436,7 +436,7 @@ function drawMap() {
   const k = D.mode[idx], nd = TACKS.filter(q => !q.irons && q.i0 <= idx).length;
   $("info").innerHTML = pt ? `<b>${pt}</b> · Doğu <b>${M[pt][0]} m</b> · Kuzey <b>${M[pt][1]} m</b> · A–B <b>${M.L.toFixed(0)} m</b>` :
                         `<b style="color:${MCOL[k]}">${M.modes[k]}</b> · B'ye <b>${D.dist[idx].toFixed(0)} m</b> · ` +
-                        `tramola <b>${nd}</b>/${nT}`;
+                        `tramola <b>${nd}</b>/${nT}` + (D.mot[idx] > 0 ? ` · <b style="color:#FBBF24">motor ${D.mot[idx].toFixed(0)} N</b>` : "");
   drawWind();
   $("mini").style.display = follow && H() >= 300 ? "" : "none";
   drawGrid(); drawTrack(); drawPath(); drawOverlay(); drawMini();
@@ -482,6 +482,7 @@ function drawPanel() {
     ["Hız V", `${(D.V[i] / KT).toFixed(2)}<small>kt${D.u[i] < -0.02 ? " · geri" : ""}</small>`],
     ["Yelken δs", f1(D.ds[i]) + "°"], ["Dümen δr", f1(D.dr[i]) + "°"],
     ["Yan kayma λ", D.V[i] > 0.05 ? f1(SIM.wrap180(D.lam[i])) + "°" : "—"], ["Dönüş hızı", f1(D.r[i]) + "<small>°/s</small>"],
+    ["Motor", D.mot[i] > 0 ? `${D.mot[i].toFixed(0)}<small>N</small>` : "kapalı"],
     ["Görünür rüzgar", `${(D.aaw[i] / KT).toFixed(1)}<small>kt · ${f1(D.beta[i])}°</small>`]];
   $("gauges").innerHTML = G.map(([l, v]) => `<div class="g"><div class="l">${l}</div><div class="v">${v}</div></div>`).join("");
   drawForces();

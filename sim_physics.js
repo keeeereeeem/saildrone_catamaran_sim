@@ -124,7 +124,7 @@ const SIM = (() => {
       dY[k] = s1 * (p.CLa_hull * au * vl + p.Cd_cross * vl * Math.abs(vl)) * dx;
       xdY[k] = x * dY[k];
     }
-    const Y_h = npsum(dY), N_h = npsum(xdY);
+    const Y_h = npsum(dY); let N_h = npsum(xdY);
     let X_h = 0.0, Yd = 0.0, Di = 0.0, R = 0.0;
     if (V > 1e-9) {
       const lam = Math.atan2(v, u), CL_h = p.CLa_hull * Math.sin(lam) * Math.abs(Math.cos(lam));
@@ -145,11 +145,13 @@ const SIM = (() => {
       Fr = [k * (CLr * Ld[0] + CDr * wh[0]), k * (CLr * Ld[1] + CDr * wh[1])];
     }
     const N_r = x_r * Fr[1];
+    const vm = v + r * p.x_motor, km = 0.5 * RHO_WATER * p.CDA_motor * Math.hypot(u, vm);   // suda duran itki motoru
+    X_h -= km * u; Yd -= km * vm; N_h -= km * vm * p.x_motor;
     const X = Fa[0] + X_h + Fr[0], Y = Fa[1] + Y_h + Yd + Fr[1];
     const N_munk = -p.k_munk * (p.m22 - p.m11) * u * v;
     const N = N_s + N_h + N_r + N_munk;
     return { X, Y, N, Fx: Fa[0], Fy: Fa[1], N_s, N_h, N_r, N_munk, Y_h: Y_h + Yd, Y_r: Fr[1], X_r: Fr[0],
-             R: R + Di - Fr[0] * sign(u || 1.0), beta, delta_s, sf, a_flow, CL_r: CLr };
+             R: R + Di + km * Math.abs(u) - Fr[0] * sign(u || 1.0), beta, delta_s, sf, a_flow, CL_r: CLr };
   }
 
   function deriv(st, d_r, env) {                                    // predict_path.deriv / _route_deriv
@@ -225,7 +227,7 @@ const SIM = (() => {
     const ar = wrap180(a + 180.0);
     return clip(clip(-want, -a_max - ar, a_max - ar), -rud_max, rud_max);
   }
-  const tackInit = () => ({ mode: -1, s: 1.0, t0: 0.0, I_h: 0.0, lam_f: 0.0, L0: [0.0, 0.0], n_tack: 0, n_irons: 0 });
+  const tackInit = () => ({ mode: -1, s: 1.0, t0: 0.0, I_h: 0.0, lam_f: 0.0, L0: [0.0, 0.0], n_tack: 0, n_irons: 0, t_mot: -1e9 });
   function tackPilot(st, t, wd, rt, tk, ap, cs, env, dt) {
     const [x, y, h, u, v, r] = st, p = env.p, lim = rt.lim, up = tk.twa_up, Vu = rt.V_up;
     const hw = wrap180(h - wd), V = Math.hypot(u, v), lam = V > 0.05 ? Math.atan2(v, u) * R2D : 0.0;
@@ -233,7 +235,7 @@ const SIM = (() => {
     if (u > 0.3 * Vu) cs.lam_f += (clip(lam, -20.0, 20.0) - cs.lam_f) * dt / 3.0;
     const lee = Math.abs(cs.lam_f), rel = [x - rt.A[0], y - rt.A[1]];
     const e = rel[0] * rt.n_hat[0] + rel[1] * rt.n_hat[1];
-    const go = m => { cs.mode = m; cs.t0 = t; cs.I_h = 0.0; if (m === 0) cs.L0 = [x, y]; if (m === 2) cs.n_tack += 1; if (m === 3) cs.n_irons += 1; };
+    const go = m => { if (m === 2 || (m === 4 && cs.mode === 3)) cs.t_mot = t; cs.mode = m; cs.t0 = t; cs.I_h = 0.0; if (m === 0) cs.L0 = [x, y]; if (m === 2) cs.n_tack += 1; if (m === 3) cs.n_irons += 1; };
     const choose = keep => {                                          // B'ye doğrudan gidilebiliyor mu, hangi kontrayla?
       const sB = Math.abs(tB) < 1.0 ? sgn1(hw) : sgn1(tB);
       const same = sB === sgn1(hw) || Math.abs(hw) + Math.abs(tB) >= 180.0;    // rüzgarın önünden geçmeden dönülebiliyor
@@ -295,15 +297,16 @@ const SIM = (() => {
     const loose = env.sail === "soft" && !p.boom_rigid ? 90.0 : Math.min(90.0, Math.abs(beta));
     return { cmd, sheet: free ? loose : Math.min(90.0, base), side, hw, V, lam, e, dist, tB, tgt, eps, beta };
   }
-  function tackDeriv(st, d_r, ds, wd, env) {                          // deriv ile aynı; kuvvetler dönmüş rüzgara göre
+  const MOTOR_MODES = [2, 4], CDA_MOTOR_ON = 0.005;                    // app.py ile aynı: motor yardımı
+  function tackDeriv(st, d_r, ds, wd, env, thrust = 0.0) {                          // deriv ile aynı; kuvvetler dönmüş rüzgara göre
     const p = env.p, Mu = p.mass + p.m11, Mv = p.mass + p.m22, Mr = p.Iz + p.Iz_added, [, , h, u, v, r] = st;
     const b = bodyForces(u, v, r, h - wd, d_r, Object.assign({}, env, { trim: "man", trim_manual: ds }));
     const f = cu(h), s = cu(h + 90.0);
     return [[u * f[0] + v * s[0], u * f[1] + v * s[1], r * R2D,
-             (b.X + Mv * v * r) / Mu, (b.Y - Mu * u * r) / Mv, b.N / Mr], b];
+             (b.X + thrust + Mv * v * r) / Mu, (b.Y - Mu * u * r) / Mv, b.N / Mr], b];
   }
   const TACK_KEYS = ["t", "x", "y", "h", "V", "u", "v", "r", "twa", "wd", "mode", "side", "e", "dist", "tgt", "cmd", "dr", "sheet",
-                     "ds", "alpha", "beta", "aaw", "Fx", "Fy", "Y_h", "Y_r", "R", "lam", "flap"];
+                     "ds", "alpha", "beta", "aaw", "Fx", "Fy", "Y_h", "Y_r", "R", "lam", "flap", "mot"];
   // Haritada A ya da B taşınınca: rota geometrisi ve süre sınırı (tack_start / tack_time_limit karşılığı). lim, V_up ve
   // başlangıç hızı A–B'ye bağlı değildir, olduğu gibi kalır.
   function tackRoute(rt, tk, A, B) {
@@ -316,7 +319,8 @@ const SIM = (() => {
     let st = rt.st0.slice(), dr = 0.0, sheet = 0.0, status = "time";
     const cs = tackInit(), rec = {}, events = [];
     for (const k of TACK_KEYS) rec[k] = [];
-    const n = Math.round(tk.t_max / dt);
+    const n = Math.round(tk.t_max / dt), T0 = tk.motor || 0.0;
+    const envOn = Object.assign({}, env, { p: Object.assign({}, env.p, { CDA_motor: Math.min(env.p.CDA_motor, CDA_MOTOR_ON) }) });
     for (let k = 0; k <= n; k++) {
       const t = k * dt, wd = t >= tk.t_shift ? tk.shift : 0.0, m0 = cs.mode;
       const a = tackPilot(st, t, wd, rt, tk, ap, cs, env, dt);
@@ -325,17 +329,18 @@ const SIM = (() => {
       dr = servo(dr, a.cmd, ap.rud_rate, dt);
       sheet = servo(sheet, a.sheet, tk.sheet_rate, dt);
       const d_r = dr * D2R, ds = a.side * sheet;
-      const [k1, b] = tackDeriv(st, d_r, ds, wd, env);
+      const T = MOTOR_MODES.includes(cs.mode) && t - cs.t_mot < tk.motor_t ? T0 : 0.0, en = T > 0 ? envOn : env;
+      const [k1, b] = tackDeriv(st, d_r, ds, wd, en, T);
       if (k % every === 0) {
         const row = [t, st[0], st[1], pymod(st[2], 360.0), a.V, st[3], st[4], st[5] * R2D, a.hw, wd, cs.mode, cs.s, a.e, a.dist,
           a.tgt, a.cmd, dr, sheet, b.delta_s, b.sf.alpha, b.beta, b.sf.aaw, b.Fx, b.Fy, b.Y_h, b.Y_r, b.R, a.lam,
-          !!(b.sf.flapping || b.sf.streaming)];
+          !!(b.sf.flapping || b.sf.streaming), T];
         for (let j = 0; j < TACK_KEYS.length; j++) rec[TACK_KEYS[j]].push(row[j]);
       }
       if (a.dist <= tk.arrive) { status = "reached"; break; }
       const add = (q, m) => st.map((xi, i) => xi + m * q[i]);
-      const k2 = tackDeriv(add(k1, 0.5 * dt), d_r, ds, wd, env)[0], k3 = tackDeriv(add(k2, 0.5 * dt), d_r, ds, wd, env)[0];
-      const k4 = tackDeriv(add(k3, dt), d_r, ds, wd, env)[0], w = dt / 6.0;
+      const k2 = tackDeriv(add(k1, 0.5 * dt), d_r, ds, wd, en, T)[0], k3 = tackDeriv(add(k2, 0.5 * dt), d_r, ds, wd, en, T)[0];
+      const k4 = tackDeriv(add(k3, dt), d_r, ds, wd, en, T)[0], w = dt / 6.0;
       st = st.map((xi, i) => xi + w * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
     }
     return { rec, status, events, n_tack: cs.n_tack, n_irons: cs.n_irons, t_end: rec.t[rec.t.length - 1] };

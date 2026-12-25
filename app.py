@@ -128,40 +128,42 @@ COL_YH = "#566573"         # gövde yanal kuvveti — GRİ
 
 
 M_PLATFORM = 50.0  # kg, STEP dosyasındaki her şey (ekipten; direk ve yelken HARİÇ)
-M_RIG = 2.4         # kg, direk + bumba + ayak + bağlantı 2.3 (Kişi 2 hesabı) + yelken bezi ≈0.1 (VARSAYIM); tartılınca güncellenecek
+M_RIG = 5.2         # kg, v2 yelken donanımı (direk, bumba, taban, yelken, vinç takımı); TAHMİN, tartılınca güncellenecek
 
 
 @dataclass(frozen=True)
 class Params:
     # --- Prototip donanımı: mevcut platformun CAD'i (Sail_Boat_Katamaran_red_v2.STEP) ---
     # Gövde (Kişi 2'nin CAD ölçümü): kesit basit V değil; altta ≈45°, ortada yayılıyor, üstte dik duvar. Kaide → güverte
-    # kenarının altı 200 mm, en 340 mm. CAD'den 50 kg'da: T = 139 mm, su hattı eni 324 mm, Cb = 0.503, ıslak alan 0.92 m².
+    # kenarının altı 200 mm, en 340 mm. CAD'den 50 kg'da: T = 139 mm, su hattı eni 324 mm, Cb = 0.503, ıslak alan 0.94 m² (ayna hariç).
     L: float = 1.10            # m, gövde boyu (CAD: pruva ucu → ayna 1.10 m; flanşla 1.13 m) ≈ su hattı boyu
     mass: float = M_PLATFORM + M_RIG  # kg, toplam → su çekimi, ıslak alan, doğrultucu moment
     hull_sep: float = 0.58     # m, gövde eksenleri arası (CAD)
     zeta_deg: float = 45.0     # [J13] Eq.(12) close-hauled açısı
     # --- VARSAYIMLAR (makalelerde yok) ---
-    hull_B: float = 0.326      # m, tek gövde su hattı genişliği (CAD: 50 kg'da 0.324; 52.4 kg için tahmin)
-    Cb: float = 0.513          # blok katsayısı (52.4 kg'da T ≈ 142 mm verecek değer; CAD'de 50 kg'da 0.503)
+    hull_B: float = 0.330      # m, tek gövde su hattı genişliği (CAD yüzeyinden, 55.2 kg'da; 50 kg'da 0.324)
+    Cb: float = 0.515          # blok katsayısı (CAD yüzeyinden, 55.2 kg'da: T = 147.5 mm; 50 kg'da 0.503)
     hull_vol: float = 0.0453   # m³, TEK gövdenin kaide → güverte kenarının altı hacmi (CAD'den hesaplandı, 200 mm)
+    S_corr: float = 1.06       # ıslak alan düzeltmesi: CAD yüzeyi / Mumford (55.2 kg'da 0.981 / 0.926 m², ayna hariç)
     form_k: float = 0.20       # form faktörü (1+k)
     C_R: float = 0.004         # artık (dalga) direnç katsayısı — sabit kabul
     A_wing: float = 0.59       # m², sert kanat alanı (0.45 m kord × 1.3 m)
     AR_wing: float = 3.5       # kanat açıklık oranı
-    A_soft: float = 0.50       # m², bez yelken alanı (v1: ön kenar 1.43 m × alt kenar 0.70 m, üçgen)
+    A_soft: float = 0.75       # m², bez yelken alanı (v2: orsa 1.530, altabaşo 0.742, tepe 0.167 m; arka kenar kavisli)
     alpha_stall: float = 12.0  # °, NACA 0012 düşük-Re tutunma kaybı başlangıcı
     alpha_luff: float = 8.0    # °, bez yelkenin sönme (flapping) eşiği
     CN_plate: float = 1.25     # sonlu düz levha normal kuvvet katsayısı (α=90°)
     CLa_hull: float = 1.5      # 1/rad, gövde yanal kaldırma eğimi (düşük AR)
     AR_hull: float = 0.5       # gövde efektif açıklık oranı (indüklenmiş direnç)
-    A_rud: float = 0.0286      # m², merkezi dümen alanı (CAD pala 220×130 mm; 52.4 kg'da tamamı su altında)
+    A_rud: float = 0.0286      # m², merkezi dümen alanı (CAD pala 220×130 mm; 55.2 kg'da tamamı su altında)
     AR_rud: float = 1.7        # dümen açıklık oranı (CAD: 0.22 m açıklık / 0.13 m kord)
     rud_stall: float = 20.0    # °, dümen tutunma kaybı
-    x_mast: float = 0.27       # m, direk konumu (merkezin önü +); v1: öndeki enine kirişin üstü, CAD'de x = 0.266
+    x_mast: float = 0.236      # m, direk ekseni, basınç merkezi yüksekliğinde (merkezin önü +). Tabanda 0.266 (SolidWorks Z −854, ön
+    #                            enine kirişin ortası); 2° yatıklık ekseni 0.03 m geri alır. Yelken belgesindeki yer: Z −810 → 0.19
     x_mast_wing: float = 0.12  # m, sert kanadın direği (kanat ayrı bir seçenek; v1 direği yalnız bez yelken için)
     x_CLR: float = 0.00        # m, gövdelerin yanal direnç merkezi (merkezin önü +)
     chord_wing: float = 0.45   # m, kanat kordu
-    boom_len: float = 0.70     # m, yelkenin alt kenarı (v1)
+    boom_len: float = 0.742    # m, yelkenin alt kenarı (v2)
     ce_frac: float = 0.35      # bez yelken CE'sinin bumba boyunca konumu (üçgen ağırlık merkezi ≈ 1/3)
     Cd_cross: float = 1.0      # gövde çapraz akış sürükleme katsayısı (büyük drift açıları)
     max_leeway: float = 85.0   # °, sayısal sınır
@@ -169,8 +171,11 @@ class Params:
     k_munk: float = 1.0        # Munk momenti katsayısı — 1'de SABİT (menüden kaldırıldı). Munk momenti ideal akış
     #                            etkisidir; ≠1 yapmak ek kütle Coriolis terimleriyle dengeyi bozup enerji üretir/yok
     #                            eder. Viskoz etki ayrı bir kıç kuvvetidir (MIT 2.154 ders 8) → x_CLR ile ayarlanır.
+    CDA_motor: float = 0.020   # m², suda duran itki motorunun sürükleme alanı CD·A, pervane kilitli. Alanlar CAD'den, katsayılar TAHMİN:
+    #                            boru 35 cm²·1.1 + gövde 34 cm²·0.3 + kanatlar 125 cm²·1.2. Pervane serbest dönerse ≈ 0.009; motor sudan çıkarsa 0
+    x_motor: float = -0.20     # m, motorun sürükleme merkezi (CAD: boru -0.18, pervane -0.23)
     CDA_windage: float = 0.16  # m², su üstü yapı sürükleme alanı CD·A (gövde+kiriş+direk+kutu)
-    h_CE: float = 0.91         # m, yelken basınç merkezi (v1: iskeletin 709 mm üstünde) ↔ yanal direnç merkezi (T/2) kolu
+    h_CE: float = 1.04         # m, yelken basınç merkezi (v2: su hattından 0.97 m yukarıda) ↔ yanal direnç merkezi (T/2) kolu
 
     def mast_x(self, sail_type):   # seçili yelkenin direk konumu
         return self.x_mast_wing if sail_type == "wing" else self.x_mast
@@ -181,9 +186,9 @@ class Params:
         return self.mass / RHO_WATER / 2 / (self.Cb * self.L * self.hull_B)
 
     @property
-    def S_wet(self):           # Mumford: S = 1.7·L·T + ∇/T  (gövde başına) ×2
+    def S_wet(self):           # Mumford: S = 1.7·L·T + ∇/T  (gövde başına) ×2, CAD'e göre düzeltilmiş
         T = self.draft
-        return 2 * (1.7 * self.L * T + self.mass / RHO_WATER / 2 / T)
+        return self.S_corr * 2 * (1.7 * self.L * T + self.mass / RHO_WATER / 2 / T)
 
     @property
     def A_lat(self):           # iki gövde yanal izdüşümü + dümen
@@ -414,6 +419,7 @@ def sail_forces(aw_b, delta_s, sail_type, p):
 #   Y:  Fy_yelken + Y_gövde + Y_dümen − m·u·r = 0          (merkezcil)
 #   N:  N_yelken  + N_gövde + N_dümen = 0                    (yönelim / dönme momenti)
 #   Y_gövde = −q·A_h·CLα_h·(v/u),  N_gövde = x_h·Y_gövde − q·A_h·CLα_h·(r·L/u)·L/12   (şerit teorisi)
+#   Motor: −½ρ·CD·A·|w|·w (w: motorun yerindeki su hızı); X, Y ve N'ye gövde terimleriyle birlikte girer
 #   Y_dümen = −q·A_r·CLα_r·α_r,  α_r = δr + v/u + r·x_r/u,  N_dümen = x_r·Y_dümen
 #   N_yelken = x_CE·Fy − y_CE·Fx  (basınç merkezi kuvvet diyagramından)
 # ----------------------------------------------------------------------------
@@ -506,6 +512,10 @@ def body_forces(u, v, r, heading, tws_kt, d_r, trim_auto, trim_manual, sail_type
         L_dir = -np.sign(cross) * rot if abs(cross) > 1e-12 else rot
         Fr = 0.5 * RHO_WATER * p.A_rud * wn * wn * (CLr * L_dir + CDr * wh)
     N_r = x_r * float(Fr[1])
+    # İtki motoru (kapalı, suda): yerel su hızının tersi yönünde, her yönden aynı CD·A. Gövde kuvvetlerine katılır.
+    vm = v + r * p.x_motor
+    km = 0.5 * RHO_WATER * p.CDA_motor * math.hypot(u, vm)
+    X_h, Yd, N_h = X_h - km * u, Yd - km * vm, N_h - km * vm * p.x_motor
 
     X = float(Fa[0]) + X_h + float(Fr[0])
     Y = float(Fa[1]) + Y_h + Yd + float(Fr[1])
@@ -513,7 +523,7 @@ def body_forces(u, v, r, heading, tws_kt, d_r, trim_auto, trim_manual, sail_type
     N_munk = -p.k_munk * (p.m22 - p.m11) * u * v
     N = N_s + N_h + N_r + N_munk
     return dict(X=X, Y=Y, N=N, Fx=float(Fa[0]), Fy=float(Fa[1]), N_s=N_s, N_h=N_h, N_r=N_r, N_munk=N_munk,
-                Y_h=Y_h + Yd, Y_r=float(Fr[1]), X_r=float(Fr[0]), R=R + Di - float(Fr[0]) * np.sign(u or 1.0),
+                Y_h=Y_h + Yd, Y_r=float(Fr[1]), X_r=float(Fr[0]), R=R + Di + km * abs(u) - float(Fr[0]) * np.sign(u or 1.0),
                 ce=ce, sf=sf, aw_b=aw_b, beta=beta, delta_s=delta_s, a_flow=a_flow, CL_r=CLr)
 
 
@@ -599,11 +609,11 @@ def solve_equilibrium(heading, tws_kt, delta_r, trim_auto, trim_manual, sail_typ
     yüksek hızdan aşağı süreklilikle taranır ve en yüksek hızlı KARARLI kök (dX/dV<0) seçilir."""
     # Tam pupa (TWA = 180°) tekil noktadır: bumbanın hangi tarafta olduğu tanımsız, Newton'un sayısal türevi yelkeni
     # kontra değiştirip yakınsamayı bozabiliyor (1.10 m teknede 179.99°–180.01° arasında V = 0 çıkıyordu, 179.95°'de
-    # 3.2 kt). Denge 0.1° yakın pruvada çözülür (hız 179°–179.95° arasında 0.001 kt bile değişmiyor); rota açısı
+    # 3.2 kt). Denge 0.5° yakın pruvada çözülür (hız 179.4°–179.8° arasında değişmiyor; 0.1° yakını 55.2 kg'da 5 kt'ta V = 0 veriyordu); rota açısı
     # aşağıda gerçek pruvaya göre yazılır.
     heading_in = heading
-    if abs(wrap180(heading - WIND_FROM_DEG)) > 180.0 - 0.1:
-        heading = WIND_FROM_DEG + 180.0 - 0.1
+    if abs(wrap180(heading - WIND_FROM_DEG)) > 180.0 - 0.5:
+        heading = WIND_FROM_DEG + 180.0 - 0.5
     args = (heading, tws_kt, delta_r, trim_auto, trim_manual, sail_type, p)
     tws = tws_kt * KT2MS
 
@@ -918,15 +928,18 @@ def simulate_route(A, B, e0, head_err, tws_kt, trim_auto, trim_manual, sail_type
 #            2 Tramola  dümenle rüzgarın önünden geçiş; geçince ıskota boşlanır
 #            3 Çıkış    ölü açıda kalan tekneyi geri geri kaydırarak döndürme (ıskota boş, dümen ters çalışır)
 #            4 Hızlanma yeni kontrada açık rüzgarla hız alma, sonra orsaya çıkma
+#   Motor yardımı (Tacker.motor): 2 ve ardından gelen 4'te küçük ileri itiş, en çok motor_t saniye; bacaklarda motor kapalı.
 #   sim_physics.js tackPilot / simulateTack bunun satır satır karşılığıdır (testle doğrulanır).
 # ----------------------------------------------------------------------------
 TACK_MODES = ("Rota", "Orsa", "Tramola", "Ölü açıdan çıkış", "Hızlanma")
+MOTOR_MODES = (2, 4)       # motor yardımının açık olduğu kipler
+CDA_MOTOR_ON = 0.005       # m²: pervane dönerken yalnız boru + motor gövdesi sürükler; kanatların etkisi net itişin içinde
 RUD_MAX_BOAT = 29.0        # °: platformun ölçülen dümen sınırı (kokpit kaydırıcısı 35°'ye kadar izin verir)
 
 
 @dataclass(frozen=True)
 class Tacker:
-    twa_up: float = 55.0        # °    orsa bacağında rüzgara göre pruva (en iyi rüzgar üstü ilerleme 54° civarında)
+    twa_up: float = 70.0        # °    orsa bacağında rüzgara göre pruva (motor suda, pervane kilitliyken; motorsuz teknede 55° daha hızlı)
     half_width: float = 25.0    # m    koridor yarı genişliği (A–B doğrusunun iki yanı)
     a_rud: float = 21.0         # °    dümenin yerel akışa göre en büyük hücum açısı (tutunma kaybının hemen altı)
     sheet_rate: float = 15.0    # °/s  ıskota vincinin yelken açısı hızı (VARSAYIM; vinç: ≈4.6 s'de 0 → 85°)
@@ -934,6 +947,9 @@ class Tacker:
     t_shift: float = 60.0       # s    dönme anı
     arrive: float = 5.0         # m    B'ye bu kadar yaklaşınca varış
     t_max: float = 3600.0       # s
+    motor: float = 10.0         # N    itki motorunun yardımı: tramola başlayınca (ya da ölü açıdan çıkınca) açılır, hız alınınca kapanır; ileri
+    #                                  net itiş (0: kapalı). 10 N ≈ 18 lb motorun tam itişinin sekizde biri
+    motor_t: float = 20.0       # s    motorun bir seferde en uzun çalışma süresi
 
 
 def _clip(x, a, b):
@@ -994,9 +1010,11 @@ def _tack_pilot(st, t, wd, rt, tk, ap, cs, tws_kt, trim_auto, trim_manual, sail_
     e = (x - A[0]) * n_hat[0] + (y - A[1]) * n_hat[1]
 
     def go(m):
-        cs.update(mode=m, t0=t, I_h=0.0)
         if m == 0:
             cs["L0"] = (x, y)
+        if m == 2 or (m == 4 and cs["mode"] == 3):
+            cs["t_mot"] = t
+        cs.update(mode=m, t0=t, I_h=0.0)
         cs["n_tack"] += m == 2
         cs["n_irons"] += m == 3
 
@@ -1088,17 +1106,18 @@ def _tack_pilot(st, t, wd, rt, tk, ap, cs, tws_kt, trim_auto, trim_manual, sail_
 
 
 TACK_KEYS = ("t", "x", "y", "h", "V", "u", "v", "r", "twa", "wd", "mode", "side", "e", "dist", "tgt", "cmd", "dr", "sheet",
-             "ds", "alpha", "beta", "aaw", "Fx", "Fy", "Y_h", "Y_r", "R", "lam", "flap")
+             "ds", "alpha", "beta", "aaw", "Fx", "Fy", "Y_h", "Y_r", "R", "lam", "flap", "mot")
 
 
-def _tack_deriv(st, d_r, ds, wd, tws_kt, sail_type, p):
-    """_route_deriv ile aynı denklemler; kuvvetler rüzgara göre pruvadan, konum gerçek pruvadan."""
+def _tack_deriv(st, d_r, ds, wd, tws_kt, sail_type, p, thrust=0.0):
+    """_route_deriv ile aynı denklemler; kuvvetler rüzgara göre pruvadan, konum gerçek pruvadan.
+    thrust: motorun net itişi (N), tekne ekseninde ileri; motor orta çizgide olduğu için moment üretmez."""
     Mu, Mv, Mr = p.mass + p.m11, p.mass + p.m22, p.Iz + p.Iz_added
     x, y, h, u, v, r = st
     b = body_forces(u, v, r, h - wd, tws_kt, d_r, False, ds, sail_type, p)
     f, s = compass_unit(h), compass_unit(h + 90.0)
     return np.array([u * f[0] + v * s[0], u * f[1] + v * s[1], math.degrees(r),
-                     (b["X"] + Mv * v * r) / Mu, (b["Y"] - Mu * u * r) / Mv, b["N"] / Mr]), b
+                     (b["X"] + thrust + Mv * v * r) / Mu, (b["Y"] - Mu * u * r) / Mv, b["N"] / Mr]), b
 
 
 def simulate_tack(rt, tk, ap, tws_kt, trim_auto, trim_manual, sail_type, p, dt=0.025, every=10):
@@ -1106,9 +1125,10 @@ def simulate_tack(rt, tk, ap, tws_kt, trim_auto, trim_manual, sail_type, p, dt=0
     st = np.array(rt["st0"], dtype=float)
     dr = sheet = 0.0
     status = "time"
-    cs = dict(mode=-1, s=1.0, t0=0.0, I_h=0.0, lam_f=0.0, L0=(0.0, 0.0), n_tack=0, n_irons=0)
+    cs = dict(mode=-1, s=1.0, t0=0.0, I_h=0.0, lam_f=0.0, L0=(0.0, 0.0), n_tack=0, n_irons=0, t_mot=-1e9)
     rec, events = {k: [] for k in TACK_KEYS}, []
     args = (tws_kt, trim_auto, trim_manual, sail_type, p)
+    p_on = replace(p, CDA_motor=min(p.CDA_motor, CDA_MOTOR_ON))
     for k in range(int(round(tk.t_max / dt)) + 1):
         t, m0 = k * dt, cs["mode"]
         wd = tk.shift if t >= tk.t_shift else 0.0
@@ -1120,21 +1140,23 @@ def simulate_tack(rt, tk, ap, tws_kt, trim_auto, trim_manual, sail_type, p, dt=0
         dr += _clip(a["cmd"] - dr, -ap.rud_rate * dt, ap.rud_rate * dt)                    # dümen servosu
         sheet += _clip(a["sheet"] - sheet, -tk.sheet_rate * dt, tk.sheet_rate * dt)        # ıskota vinci
         d_r, ds = math.radians(dr), a["side"] * sheet
-        k1, b = _tack_deriv(st, d_r, ds, wd, tws_kt, sail_type, p)
+        T = tk.motor if cs["mode"] in MOTOR_MODES and t - cs["t_mot"] < tk.motor_t else 0.0
+        q = (d_r, ds, wd, tws_kt, sail_type, p_on if T > 0 else p, T)
+        k1, b = _tack_deriv(st, *q)
         if k % every == 0:
             sf = b["sf"]
             row = (t, st[0], st[1], st[2] % 360.0, a["V"], st[3], st[4], math.degrees(st[5]), a["hw"], wd, cs["mode"],
                    cs["s"], a["e"], a["dist"], a["tgt"], a["cmd"], dr, sheet, b["delta_s"], sf["alpha"], b["beta"],
                    sf["aaw"], b["Fx"], b["Fy"], b["Y_h"], b["Y_r"], b["R"], a["lam"],
-                   bool(sf["flapping"] or sf["streaming"]))
+                   bool(sf["flapping"] or sf["streaming"]), T)
             for key, val in zip(TACK_KEYS, row):
                 rec[key].append(val)
         if a["dist"] <= tk.arrive:
             status = "reached"
             break
-        k2, _ = _tack_deriv(st + 0.5 * dt * k1, d_r, ds, wd, tws_kt, sail_type, p)
-        k3, _ = _tack_deriv(st + 0.5 * dt * k2, d_r, ds, wd, tws_kt, sail_type, p)
-        k4, _ = _tack_deriv(st + dt * k3, d_r, ds, wd, tws_kt, sail_type, p)
+        k2, _ = _tack_deriv(st + 0.5 * dt * k1, *q)
+        k3, _ = _tack_deriv(st + 0.5 * dt * k2, *q)
+        k4, _ = _tack_deriv(st + dt * k3, *q)
         st = st + dt / 6.0 * (k1 + 2 * k2 + 2 * k3 + k4)
     out = {k_: np.asarray(v_) for k_, v_ in rec.items()}
     out.update(status=status, events=events, n_tack=cs["n_tack"], n_irons=cs["n_irons"], t_end=float(out["t"][-1]))
@@ -1861,7 +1883,7 @@ TACK_CSV = (("t", "Zaman t (s)"), ("x", "Konum x Doğu (m)"), ("y", "Konum y Kuz
             ("alpha", "Yelken hücum açısı α (°)"), ("beta", "Görünür rüzgar açısı β (°)"),
             ("aaw", "Görünür rüzgar hızı (m/s)"), ("Fx", "Yelken ileri kuvvet Fx (N)"),
             ("Fy", "Yelken yanal kuvvet Fy (N)"), ("Y_h", "Gövde yanal kuvvet (N)"), ("Y_r", "Dümen yanal kuvvet (N)"),
-            ("R", "Su direnci R (N)"), ("flap", "Yelken çırpıyor"))
+            ("R", "Su direnci R (N)"), ("flap", "Yelken çırpıyor"), ("mot", "Motor itişi (N)"))
 # Örnek senaryolar: (ad, B, başlangıç pruvası, rüzgar dönmesi, dönme anı)
 TACK_PRESETS = (("B tam rüzgar üstünde", (0.0, 200.0), 60.0, 0.0, 60.0),        # açılışta: güneyden kuzeye dik rota
                 ("Yolda rüzgar dönüyor", (200.0, 60.0), 73.0, 50.0, 60.0),
@@ -1892,8 +1914,8 @@ def _tack_controls():
     sh = _pnum(c[5], "Rüzgar dönmesi (°)", -180.0, 180.0, 0.0, 5.0, "tk_sh",
                help="Yolda rüzgarın geldiği yön kuzeyden bu kadar döner (+ saat yönü). 0: rüzgar hiç dönmez.")
     ts = _pnum(c[6], "Dönme anı (s)", 0.0, 3600.0, 60.0, 10.0, "tk_ts")
-    with st.expander("⚙️ Tramola ayarları · orsa açısı, koridor, dümen ve ıskota sınırları", expanded=False):
-        c = st.columns(5, vertical_alignment="bottom")
+    with st.expander("⚙️ Tramola ayarları · orsa açısı, motor yardımı, koridor, dümen ve ıskota sınırları", expanded=False):
+        c = st.columns(6, vertical_alignment="bottom")
         up = _pnum(c[0], "Orsa açısı (°)", 40.0, 80.0, d.twa_up, 1.0, "tk_up",
                    help="Zikzak bacaklarında rüzgara göre pruva. Küçük: daha dik ama yavaş; büyük: hızlı ama uzun yol.")
         hw = _pnum(c[1], "Koridor yarı genişliği (m)", 5.0, 1000.0, d.half_width, 5.0, "tk_hw",
@@ -1904,7 +1926,10 @@ def _tack_controls():
                    help="Dümenin suyla yaptığı açı bunu aşmaz. Çok büyükse dümen tutunmayı kaybeder ve tekne dönemez.")
         sr = _pnum(c[4], "Iskota hızı (°/s)", 2.0, 90.0, d.sheet_rate, 1.0, "tk_sr",
                    help="Vincin yelken açısını değiştirme hızı. 15°/s varsayımdır; vinç takılınca ölçülmeli.")
-    return (ax, ay), (bx, by), h0, Tacker(twa_up=up, half_width=hw, a_rud=ar, sheet_rate=sr, shift=sh, t_shift=ts), \
+        mt = _pnum(c[5], "Motor yardımı (N)", 0.0, 80.0, d.motor, 1.0, "tk_mt",
+                   help=f"İtki motorunun ileri itişi. Yalnız tramolada ve ölü açıdan çıkışta, hız alınana kadar (en çok "
+                        f"{d.motor_t:.0f} s) çalışır; düz bacaklarda kapalıdır. 0: yardım yok. 10 N yaklaşık 1 kg kuvvettir.")
+    return (ax, ay), (bx, by), h0, Tacker(twa_up=up, half_width=hw, a_rud=ar, sheet_rate=sr, shift=sh, t_shift=ts, motor=mt), \
         Autopilot(rud_max=rm)
 
 
@@ -1947,7 +1972,7 @@ def _tack_dragged():
 
 
 _TK_DESC = ("Tekne A'dan B'ye gider. B'ye giden yön ölü açıdaysa ya da yolda rüzgar dönüp rota ölü açıya girerse tekne "
-            "zikzak çizer: orsa bacağı, tramola, yeni kontrada hızlanma. Ölü açıda durup kalırsa ıskotayı boşlar, geri "
+            "zikzak çizer: orsa bacağı, tramola, yeni kontrada hızlanma. Tramolada itki motoru kısa süre az itiş verir. Ölü açıda durup kalırsa ıskotayı boşlar, geri "
             "geri kayarken dümenle döner ve yeniden yol alır. Fizik diğer sayfalarla aynıdır; dümeni ve ıskotayı "
             "otopilot yönetir. Dalga ve akıntı yoktur. Rotayı değiştirmek için haritada A ya da B'yi sürükle.")
 _TK_TITLE = f'<div class="rt-title">Tramola <span class="rt-i" title="{_TK_DESC}">ⓘ</span></div>'
@@ -1997,7 +2022,7 @@ def tack_page(sail_type, tws_kt, trim_auto, trim_manual, p):
 PARAM_GROUPS = (
     ("Tekne boyutları", (
         ("L", "Boy L (m)", 0.5, 5.0, 0.05, None, None),
-        ("mass", "Toplam kütle (kg)", 1.0, 200.0, 0.5, None, "50 kg tekne + 2,4 kg direk, bumba ve yelken (hesap)."),
+        ("mass", "Toplam kütle (kg)", 1.0, 200.0, 0.5, None, "50 kg tekne + 5,2 kg yelken donanımı (tahmin)."),
         ("hull_sep", "Gövde aralığı (m)", 0.2, 2.0, 0.05, None, "İki gövdenin eksenleri arası."),
         ("hull_B", "Gövde genişliği B (m)", 0.05, 0.6, 0.01, None, "Tek gövdenin su hattı genişliği."),
         ("Cb", "Blok katsayısı Cb", 0.2, 0.8, 0.01, None, "Gövde dolgunluğu: su altı hacmi / (L·B·T)."))),
@@ -2005,12 +2030,16 @@ PARAM_GROUPS = (
         ("C_R", "Artık direnç C_R", 0.0, 0.05, 0.001, "%.3f", "Dalga (artık) direnç katsayısı; sabit kabul."),
         ("CDA_windage", "Su üstü CD·A (m²)", 0.0, 1.0, 0.01, None,
          "Gövde, kiriş, direk ve kutuların rüzgar direnci (sürükleme katsayısı × alan)."),
+        ("CDA_motor", "İtki motoru CD·A (m²)", 0.0, 0.1, 0.001, "%.3f",
+         "Suda, kapalı duran itki motorunun su direnci (tahmin). Pervane kilitli: 0,020 · pervane serbest dönüyor: 0,009 · "
+         "motor sudan çıkarılmış: 0."),
         ("CLa_hull", "Gövde yanal eğim (1/rad)", 0.2, 6.0, 0.1, None,
          "Gövdenin yan kaymaya karşı ürettiği yanal kuvvetin eğimi."))),
     ("Yelken", (
         ("A_wing", "Kanat alanı (m²)", 0.05, 3.0, 0.01, None, None),
         ("A_soft", "Bez yelken alanı (m²)", 0.05, 3.0, 0.01, None, None),
-        ("x_mast", "Direk x, bez yelken (m)", -0.8, 0.8, 0.01, None, "Tekne ortasından ölçülür; + pruvaya doğru."),
+        ("x_mast", "Direk x, bez yelken (m)", -0.8, 0.8, 0.001, "%.3f",
+         "Tekne ortasından ölçülür; + pruvaya doğru. Yelkenin basınç merkezi yüksekliğindeki yer: 2° yatık direğin tabanı 0,03 m daha önde."),
         ("x_mast_wing", "Direk x, sert kanat (m)", -0.8, 0.8, 0.01, None, "Tekne ortasından ölçülür; + pruvaya doğru."),
         ("h_CE", "Basınç merk. yüksekliği (m)", 0.1, 3.0, 0.05, None,
          "Yatırma momenti kolu: yelken basınç merkezinin sudaki yanal direnç merkezine göre dikey yüksekliği. "

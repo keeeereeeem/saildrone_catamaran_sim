@@ -26,6 +26,7 @@ Fizik Python'dadır (`app.py`); tarayıcıdaki karşılığı `sim_physics.js`. 
 |---|---|
 | Yelken boyutu | `detay/yelken/yelken_boyutlandirma.md` |
 | v1 hız, direnç, devrilme, tramola analizi | `detay/yelken/v1_analiz.md` |
+| **v2 kontrolü (güncel tekne: 55,2 kg, 0,75 m²)** | `detay/yelken/v2_kontrol.md` |
 | Iskota, vinç, rüzgâr sensörü | `detay/elektronik/iskota_ve_sensor.md` |
 | Bağlantı şeması, güç bütçesi, yelken yazılımı | `detay/elektronik/guc_ve_baglanti.md` |
 | CAD çizim paketi | `detay/cad/CAD_Cizim_Paketi_v1.pdf` |
