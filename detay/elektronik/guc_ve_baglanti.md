@@ -53,7 +53,7 @@ Tramola kontrolcüsü simülasyonda çalışıyor (`app.py` içinde `_tack_pilot
 | Kip | Ne yapar | Ne zaman biter |
 |---|---|---|
 | Rota | B'ye doğru düz gider | Rota ölü açıya girerse |
-| Orsa | Rüzgâra 55° ile zikzak bacağı | B öbür kontradan tutulunca ya da koridor kenarında |
+| Orsa | Rüzgâra 70° ile zikzak bacağı (motor suda; motorsuz 55°) | B öbür kontradan tutulunca ya da koridor kenarında |
 | Tramola | Dümeni kırar, pruva geçince ıskotayı boşlar | Yeni tarafta pruva yeterince açılınca |
 | Ölü açıdan çıkış | Iskota boş, geri kayarken dümeni ters kullanır | Pruva rüzgârdan açılınca |
 | Hızlanma | Açık rüzgârla hız alır, sonra orsaya çıkar | Hız, orsa hızının %80'ine gelince |

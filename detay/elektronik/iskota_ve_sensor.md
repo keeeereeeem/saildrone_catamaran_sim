@@ -1,6 +1,9 @@
 # Iskota, vinç servosu ve rüzgâr sensörü (Kişi 3, Aşama 1)
 
 23.12.2026 – yelken v1 (0,50 m²; ön kenar 1,43 m, alt kenar 0,70 m) ve **B ıskota düzeni** ile. Montaj ölçüleri: `detay/cad/CAD_Cizim_Paketi_v1.pdf`.
+> **v2 (25 Ara 2026):** Bu belge v1 içindir. `iskota.py` varsayılanları artık v2 düzenidir (0,742 m alt kenar, makara direğin 55 cm, ip bağlantısı
+> 49 cm gerisinde, Ø32 mm tambur). Yeni sayılar: `detay/yelken/v2_kontrol.md`. PWM uçları RMG vinci gelince ölçülmeli.
+
 İşaretler: **[Ö]** ölçüldü, **[H]** hesaplandı, **[V]** varsayım, **[S]** satıcı/üretici sayfası, **[A]** yalnızca arama sonucunda görüldü; sayfa açılıp doğrulanmadı.
 
 ## Öneri

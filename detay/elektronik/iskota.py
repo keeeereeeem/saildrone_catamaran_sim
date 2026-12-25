@@ -20,15 +20,15 @@ KGCM = 0.0980665            # 1 kg.cm = 0.0980665 N.m
 
 @dataclass(frozen=True)
 class Iskota:
-    d: float = 0.50         # m, ipin bumbadaki yeri (direkten)              - Kişi 2'nin B önerisi
-    a: float = 0.50         # m, ıskota halkasının direğe uzaklığı (yeni 200 mm kiriş) - Kişi 2'nin B önerisi
-    h: float = 0.085        # m, halka (z = 120 mm) ile bumbadaki göz (z = 205 mm) arası - CAD paketi C
+    d: float = 0.49         # m, ipin bumbadaki yeri (direkten); v2 belgesinde yazmıyor, 58 cm ip boyundan geri hesaplandı
+    a: float = 0.554        # m, tepe makarasının direğe uzaklığı (makara v2 belgesindeki Z -300'de; direk Z -854'te)
+    h: float = 0.085        # m, makara askısı (Y 295) ile bumba ekseni (Y 380) arası - v2 belgesi
     delta_min: float = 5.0  # derece, en sıkı trim
-    delta_max: float = 90.0 # derece, tam açık
-    turns: float = 6.8      # tambur turu (7 turluk vinç servosu, sınırın biraz altında)
+    delta_max: float = 85.0 # derece, tam açık (v2 belgesi)
+    turns: float = 5.9      # kullanılan tur: Ø32 mm tambur; RMG SmartWinch 380J5 en çok 10 tur
     pwm_min: float = 550.0  # us, ip tam sarılı  - VARSAYIM; servo gelince ölçülüp düzeltilecek
     pwm_max: float = 2350.0 # us, ip tam salınmış
-    alt_kenar: float = 0.70 # m, yelken alt kenarı (v0)
+    alt_kenar: float = 0.742 # m, yelken alt kenarı (v2)
     ce_frac: float = 0.35   # basınç merkezinin bumba boyunca konumu (simülasyondaki değer)
 
     def length(self, delta):
@@ -79,11 +79,12 @@ def sail_normal_force(area, aws_kt, CL=1.40, CD=0.25, alpha=22.0):
 
 
 def report():
+    """v1 seçim tablosu (0,50 / 0,60 m²)."""
     rows = []
     for area, foot in ((0.50, 0.70), (0.60, 0.75)):
         for d, a in ((0.33, 0.33), (0.50, 0.50)):
             for turns in (4.5, 6.8):
-                g = Iskota(d=d, a=a, turns=turns, alt_kenar=foot)
+                g = Iskota(d=d, a=a, turns=turns, alt_kenar=foot, delta_max=90.0)
                 worst = lambda aws: max(g.tension(sail_normal_force(area, aws), x) for x in (5, 10, 15, 30, 60, 90))
                 t = [worst(w) for w in (17.0, 25.0)]      # 15 kt'ta 45 derece seyir (görünür 17 kt); 25 kt hamle
                 rows.append((area, d, a, turns, g.travel, 1e3 * g.drum_radius, t[0], t[0] * g.drum_radius / KGCM,
@@ -95,3 +96,7 @@ if __name__ == "__main__":
     print("alan  d     a     tur  ip(m)  r(mm)  T15(N)  tork15  T25(N)  tork25   (tork kg.cm)")
     for r in report():
         print("%.2f  %.2f  %.2f  %.1f  %.2f   %4.1f   %5.1f   %5.1f   %5.1f   %5.1f" % r)
+    g = Iskota()
+    print("\nv2: ip %.2f m, tambur r %.1f mm; 87 N yelken kuvvetinde açı: ip kuvveti (N), tork (kg.cm)" % (g.travel, 1e3 * g.drum_radius))
+    for x in (5, 10, 20, 24, 45, 85):
+        print("%3d°  %5.1f  %5.1f" % (x, g.tension(87.0, x), g.torque_kgcm(87.0, x)))

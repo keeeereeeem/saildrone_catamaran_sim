@@ -3,7 +3,7 @@
 23.12.2026. **Geometri STEP dosyasından alınır.** Atölye fotoğrafları yalnızca elektronik kutuların ne olduğunu
 anlamak için kullanıldı; fotoğraflarda dümen yukarı çekilmiş durumda ve konum için esas alınmaz.
 
-Ağırlık: STEP'teki tekne **50 kg** (yelken ve direk hariç). Simülasyon: 50 kg + 2,4 kg direk, bumba ve yelken = 52,4 kg.
+Ağırlık: STEP'teki tekne **50 kg** (yelken ve direk hariç). Simülasyon: 50 kg + 5,2 kg yelken donanımı (v2, tahmin) = 55,2 kg.
 
 ## Elektronik kutular (fotoğraflardan)
 
@@ -35,7 +35,8 @@ motorun sürükleme alanı varsayım, ölçülmedi):
 | 0,03 m² | düz gidemiyor | 1,3 kt | 64° |
 
 **Öneri:** yelken denemesinde motor sökülür. Yukarı çekmek yetmez, çünkü boru bumbanın yoluna girer.
-Simülasyonda motor sürüklemesi yoktur.
+**Güncelleme (25 Ara 2026):** motor suda kalacak. Direnci artık simülasyonda (`CDA_motor`; pervane kilitli 0,020 m²). Yukarıdaki tablo v1 içindir;
+v2 sayıları: `detay/yelken/v2_kontrol.md`.
 
 ## Dümen (STEP'ten)
 
