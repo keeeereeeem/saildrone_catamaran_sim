@@ -105,12 +105,15 @@ Gerçek platform (v1, 52,4 kg), 10 kt, otomatik trim açık. Süreler kanat / be
 
 | # | Ne yapılır | Beklenen |
 |---|------------|----------|
-| H1 | Sayfayı aç (senaryo **Yolda rüzgar dönüyor**) | Tekne 60 s boyunca **Rota** kipinde düz gider. 60. saniyede rüzgar oku 50° döner, rota ölü açıya girer, kip **Orsa** olur. **392 / 338 s**'de B'ye varır, 4 / 3 tramola. |
-| H2 | **B tam rüzgar üstünde** | Koridorun içinde zikzak, 6 tramola, **519 / 482 s**. |
+| H1 | Sayfayı aç (senaryo **B tam rüzgar üstünde**) | Rota güneyden kuzeye tam dikey, B'nin yanında "B'yi sürükle" yazar. Koridorun içinde zikzak, 6 tramola, **519 / 482 s**. |
+| H2 | **Yolda rüzgar dönüyor** | Tekne 60 s boyunca **Rota** kipinde düz gider. 60. saniyede rüzgar oku 50° döner, rota ölü açıya girer, kip **Orsa** olur. **392 / 338 s**'de B'ye varır, 4 / 3 tramola. |
 | H3 | **Ölü açıda durarak başla** | İlk kip kırmızı **Ölü açıdan çıkış**: hız göstergesinde "geri" yazar, dümen ters tarafa döner. Sonra 4 tramola, **454 / 421 s**. |
 | H4 | Kip şeridinde turuncu parçaya tıkla, **Takip** | Tramolanın başına gider. Pruva ölü açı diliminin içinden geçer; geçince yelken boşlanır. |
 | H5 | **Özet** sekmesi | Manevra tablosunda her tramolanın süresi, hız kaybı ve rüzgar üstü kazancı. Satıra tıklayınca o ana gider. |
-| H6 | Bez yelken, 18 kt, H2 senaryosu, ayarlardan ıskota hızı **3°/s** | "Süre doldu": yelken yetişemez, tekne tekrar tekrar ölü açıda kalır. 15°/s'de varır. |
+| H6 | Bez yelken, 18 kt, H1 senaryosu, ayarlardan ıskota hızı **3°/s** | "Süre doldu": yelken yetişemez, tekne tekrar tekrar ölü açıda kalır. 15°/s'de varır. |
 | H7 | Orsa açısını **40°** yap | Bez yelkende sarı uyarı: ölü açı sınırına çok yakın. |
+| H8 | Haritada **B**'yi fareyle (tablette parmakla) sürükle | Zikzak sürüklerken canlı değişir, sol üstte B'nin konumu yazar. Bırakınca sayı kutuları, kartlar ve grafikler yeni rotaya geçer, tekne A'dan başlar. |
+| H9 | **A**'yı sürükle, sonra B'yi haritanın dışına bırak | A da taşınır. B görünümün dışında kalınca harita tüm yolu sığdırır. |
+| H10 | B'yi taşı, sonra yelkeni ya da rüzgar hızını değiştir | Taşınan rota korunur. Hazır senaryo düğmesi rotayı sıfırlar. |
 
 Otomatik karşılığı: `tests/test_tramola.py`.

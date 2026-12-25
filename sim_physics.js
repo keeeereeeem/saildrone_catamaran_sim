@@ -304,6 +304,13 @@ const SIM = (() => {
   }
   const TACK_KEYS = ["t", "x", "y", "h", "V", "u", "v", "r", "twa", "wd", "mode", "side", "e", "dist", "tgt", "cmd", "dr", "sheet",
                      "ds", "alpha", "beta", "aaw", "Fx", "Fy", "Y_h", "Y_r", "R", "lam", "flap"];
+  // Haritada A ya da B taşınınca: rota geometrisi ve süre sınırı (tack_start / tack_time_limit karşılığı). lim, V_up ve
+  // başlangıç hızı A–B'ye bağlı değildir, olduğu gibi kalır.
+  function tackRoute(rt, tk, A, B) {
+    const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy), chi = pymod(Math.atan2(dx, dy) * R2D, 360.0);
+    return [Object.assign({}, rt, { A, B, L, chi, n_hat: cu(chi + 90.0), st0: [A[0], A[1], ...rt.st0.slice(2)] }),
+            Object.assign({}, tk, { t_max: Math.min(7200.0, 300.0 + 8.0 * L / Math.max(rt.V_up, 0.1)) })];
+  }
   // rt: { A, B, L, chi, n_hat, lim, V_up, st0 }, tk: { twa_up, half_width, a_rud, sheet_rate, shift, t_shift, arrive, t_max }
   function simulateTack(rt, tk, ap, env, dt = 0.025, every = 10) {
     let st = rt.st0.slice(), dr = 0.0, sheet = 0.0, status = "time";
@@ -333,5 +340,5 @@ const SIM = (() => {
     }
     return { rec, status, events, n_tack: cs.n_tack, n_irons: cs.n_irons, t_end: rec.t[rec.t.length - 1] };
   }
-  return { KT2MS, D2R, R2D, WIND_FROM_DEG, wrap180, pymod, cu, bodyForces, deriv, rk4, autopilot, servo, simulateRoute, simulateTack, TACK_KEYS };
+  return { KT2MS, D2R, R2D, WIND_FROM_DEG, wrap180, pymod, cu, bodyForces, deriv, rk4, autopilot, servo, simulateRoute, simulateTack, tackRoute, TACK_KEYS };
 })();

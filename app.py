@@ -32,6 +32,7 @@ BİLİMSEL DAYANAK
 import json
 import math
 import os
+import tempfile
 from dataclasses import astuple, dataclass, replace
 from functools import lru_cache
 
@@ -1862,8 +1863,8 @@ TACK_CSV = (("t", "Zaman t (s)"), ("x", "Konum x Doğu (m)"), ("y", "Konum y Kuz
             ("Fy", "Yelken yanal kuvvet Fy (N)"), ("Y_h", "Gövde yanal kuvvet (N)"), ("Y_r", "Dümen yanal kuvvet (N)"),
             ("R", "Su direnci R (N)"), ("flap", "Yelken çırpıyor"))
 # Örnek senaryolar: (ad, B, başlangıç pruvası, rüzgar dönmesi, dönme anı)
-TACK_PRESETS = (("Yolda rüzgar dönüyor", (200.0, 60.0), 73.0, 50.0, 60.0),
-                ("B tam rüzgar üstünde", (0.0, 200.0), 60.0, 0.0, 60.0),
+TACK_PRESETS = (("B tam rüzgar üstünde", (0.0, 200.0), 60.0, 0.0, 60.0),        # açılışta: güneyden kuzeye dik rota
+                ("Yolda rüzgar dönüyor", (200.0, 60.0), 73.0, 50.0, 60.0),
                 ("Ölü açıda durarak başla", (100.0, 170.0), 0.0, 0.0, 60.0))
 
 
@@ -1884,11 +1885,11 @@ def _tack_controls():
     c = st.columns(7, vertical_alignment="bottom")
     ax = _pnum(c[0], "A · Doğu x (m)", -5000.0, 5000.0, 0.0, 10.0, "tk_ax")
     ay = _pnum(c[1], "A · Kuzey y (m)", -5000.0, 5000.0, 0.0, 10.0, "tk_ay")
-    bx = _pnum(c[2], "B · Doğu x (m)", -5000.0, 5000.0, 200.0, 10.0, "tk_bx")
-    by = _pnum(c[3], "B · Kuzey y (m)", -5000.0, 5000.0, 60.0, 10.0, "tk_by")
-    h0 = _pnum(c[4], "Başlangıç pruvası (°)", 0.0, 360.0, 73.0, 5.0, "tk_h0",
+    bx = _pnum(c[2], "B · Doğu x (m)", -5000.0, 5000.0, 0.0, 10.0, "tk_bx")
+    by = _pnum(c[3], "B · Kuzey y (m)", -5000.0, 5000.0, 200.0, 10.0, "tk_by")
+    h0 = _pnum(c[4], "Başlangıç pruvası (°)", 0.0, 360.0, 60.0, 5.0, "tk_h0",
                help="Tekne A'da bu pruvayla başlar. Pruva ölü açıdaysa durarak, değilse o pruvadaki durağan hızla.")
-    sh = _pnum(c[5], "Rüzgar dönmesi (°)", -180.0, 180.0, 50.0, 5.0, "tk_sh",
+    sh = _pnum(c[5], "Rüzgar dönmesi (°)", -180.0, 180.0, 0.0, 5.0, "tk_sh",
                help="Yolda rüzgarın geldiği yön kuzeyden bu kadar döner (+ saat yönü). 0: rüzgar hiç dönmez.")
     ts = _pnum(c[6], "Dönme anı (s)", 0.0, 3600.0, 60.0, 10.0, "tk_ts")
     with st.expander("⚙️ Tramola ayarları · orsa açısı, koridor, dümen ve ıskota sınırları", expanded=False):
@@ -1912,20 +1913,43 @@ def _tack_start_cached(A, B, h0, tws_kt, trim_auto, trim_manual, sail_type, p_va
     return tack_start(A, B, h0, tws_kt, trim_auto, trim_manual, sail_type, Params(*p_vals), Tacker(*tk_vals))
 
 
-def _tack_html(rt, env, tk, ap, tws_kt, sail_type, p):
-    data = dict(rt=rt, env=env, tk={k: getattr(tk, k) for k in tk.__dataclass_fields__},
-                ap={k: getattr(ap, k) for k in ap.__dataclass_fields__},
-                meta=dict(modes=TACK_MODES, tws_kt=tws_kt, rec_dt=0.25, sail=sail_type, csv_cols=[list(c) for c in TACK_CSV],
+def _tack_data(rt, env, tk, ap, tws_kt, sail_type, p, seq=0):
+    return dict(rt=rt, env=env, tk={k: getattr(tk, k) for k in tk.__dataclass_fields__},
+                ap={k: getattr(ap, k) for k in ap.__dataclass_fields__}, seq=seq,
+                meta=dict(modes=list(TACK_MODES), tws_kt=tws_kt, rec_dt=0.25, sail=sail_type, csv_cols=[list(c) for c in TACK_CSV],
                           boat=dict(L=p.L, sep=p.hull_sep, x_mast=p.mast_x(sail_type), chord=p.chord_wing,
                                     boom=p.boom_len if sail_type == "soft" else 0.75 * p.chord_wing)))
+
+
+def _tack_html():
     with open(TACK_VIEW, encoding="utf-8") as fh, open(SIM_JS, encoding="utf-8") as fs:
-        return fh.read().replace("/*__SIM__*/", fs.read()).replace("__DATA__", json.dumps(data))
+        return fh.read().replace("/*__SIM__*/", fs.read())
+
+
+@st.cache_resource(show_spinner=False, max_entries=2)
+def _tack_component(html):
+    """Harita iki yönlü bileşendir: sürüklenen A/B sayfaya döner. Streamlit bileşeni klasörden sunduğu için birleşik
+    sayfa geçici bir klasöre yazılır (dosyalar değişince html değişir, yeniden yazılır)."""
+    d = tempfile.mkdtemp(prefix="tramola_")
+    with open(os.path.join(d, "index.html"), "w", encoding="utf-8") as fh:
+        fh.write(html)
+    return components.declare_component("tramola_harita", path=d)
+
+
+def _tack_dragged():
+    """Haritada A ya da B taşındı: sayı kutularının değerleri güncellenir (sayfa yeniden çizilmeden önce çalışır)."""
+    v = st.session_state.get("tk_map")
+    if not v:
+        return
+    vals = [min(5000.0, max(-5000.0, float(q))) for q in (*v["A"], *v["B"])]
+    st.session_state.update(zip(("tk_ax", "tk_ay", "tk_bx", "tk_by"), vals))
+    st.session_state["tk_seq"] = int(v["seq"])
 
 
 _TK_DESC = ("Tekne A'dan B'ye gider. B'ye giden yön ölü açıdaysa ya da yolda rüzgar dönüp rota ölü açıya girerse tekne "
             "zikzak çizer: orsa bacağı, tramola, yeni kontrada hızlanma. Ölü açıda durup kalırsa ıskotayı boşlar, geri "
             "geri kayarken dümenle döner ve yeniden yol alır. Fizik diğer sayfalarla aynıdır; dümeni ve ıskotayı "
-            "otopilot yönetir. Dalga ve akıntı yoktur.")
+            "otopilot yönetir. Dalga ve akıntı yoktur. Rotayı değiştirmek için haritada A ya da B'yi sürükle.")
 _TK_TITLE = f'<div class="rt-title">Tramola <span class="rt-i" title="{_TK_DESC}">ⓘ</span></div>'
 
 
@@ -1965,7 +1989,8 @@ def tack_page(sail_type, tws_kt, trim_auto, trim_manual, p):
     head.markdown(f'<div class="rt-head">{_TK_TITLE}{cards}{warn}</div>', unsafe_allow_html=True)
     env = sim_env(tws_kt, trim_auto, trim_manual, sail_type, p)
     with st.container(key="tkview"):
-        components.html(_tack_html(rt, env, tk, ap, tws_kt, sail_type, p), height=915, scrolling=True)
+        _tack_component(_tack_html())(data=_tack_data(rt, env, tk, ap, tws_kt, sail_type, p, st.session_state.get("tk_seq", 0)),
+                                      key="tk_map", on_change=_tack_dragged)
 
 
 # Model parametreleri: (alan, etiket, alt, üst, adım, biçim, yardım). Anahtarlı → "Varsayılanlara dön" çalışır.
@@ -2054,7 +2079,8 @@ def main():
         elif page.url_path == ROUTE_URL:
             _sidebar_note("Pruva ve dümeni <b>otopilot</b> yönetir. A, B ve PID ayarları sayfanın üstündedir.")
         elif page.url_path == TACK_URL:
-            _sidebar_note("Dümeni ve ıskotayı <b>otopilot</b> yönetir. Senaryo ve tramola ayarları sayfanın üstündedir.")
+            _sidebar_note("Dümeni ve ıskotayı <b>otopilot</b> yönetir. Rotayı değiştirmek için haritada "
+                          "<b>A</b> ya da <b>B</b>'yi sürükle.")
         else:
             _sidebar_note("Pruva ve dümeni <b>sen</b> yönetirsin (kumanda ya da klavye). Senaryo ayarları "
                           "sayfanın üstündeki açılır kutudadır.")

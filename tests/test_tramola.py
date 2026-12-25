@@ -180,9 +180,36 @@ def test_ui_tack_page():
     assert not at.exception and "ölü açı sınırına" in at.warning[0].value
 
 
+def test_default_route_is_due_north():
+    """Açılış senaryosu: A güneyde, B tam kuzeyde (rüzgar kuzeyden, rota dikey ve tam ölü açıda)."""
+    _, B, _, shift, _ = app.TACK_PRESETS[0]
+    assert B[0] == 0.0 and B[1] > 0 and shift == 0.0
+
+
+@pytest.mark.parametrize("A,B", [((0, 0), (0, 200)), ((-40, 25), (130, -60)), ((10, 300), (10, 20)), ((0, 0), (-5000, 4000))])
+def test_dragged_route_matches_python(js, A, B):
+    """Haritada A/B taşınınca tarayıcının kurduğu rota, Python'un aynı noktalarla kurduğuyla aynı."""
+    tk = app.Tacker()
+    r0 = app.tack_start((0, 0), (0, 150), 60, 10, "opt", 0, "soft", P, tk)
+    r1 = app.tack_start(A, B, 60, 10, "opt", 0, "soft", P, tk)
+    rt, t = json.loads(js.eval("JSON.stringify(SIM.tackRoute(%s))" % ",".join(json.dumps(q) for q in (r0, asdict(tk), A, B))))
+    assert set(rt) == set(r1)
+    for k in r1:
+        assert np.allclose(rt[k], r1[k], atol=1e-9), k
+    assert math.isclose(t["t_max"], app.tack_time_limit(r1["L"], r1["V_up"]), rel_tol=1e-12)
+
+
+def test_drag_updates_number_boxes(monkeypatch):
+    """Haritadan gelen A/B sayı kutularının değerlerine yazılır, sınır dışı değer kırpılır."""
+    ss = {"tk_map": {"A": [3, -4], "B": [50, 9000], "seq": 7}, "tk_h0": 60.0}
+    monkeypatch.setattr(app.st, "session_state", ss)
+    app._tack_dragged()
+    assert (ss["tk_ax"], ss["tk_ay"], ss["tk_bx"], ss["tk_by"], ss["tk_seq"], ss["tk_h0"]) == (3.0, -4.0, 50.0, 5000.0, 7, 60.0)
+
+
 def test_tack_html_is_complete():
-    p = P
+    h = app._tack_html()
+    assert "/*__SIM__*/" not in h and "__DATA__" not in h and "simulateTack" in h and "streamlit:componentReady" in h
     rt, tk = setup("soft", (0, 100), 0)
-    h = app._tack_html(rt, app.sim_env(10, "opt", 0, "soft", p), tk, AP, 10, "soft", p)
-    assert "__DATA__" not in h and "/*__SIM__*/" not in h and "simulateTack" in h
+    json.dumps(app._tack_data(rt, app.sim_env(10, "opt", 0, "soft", P), tk, AP, 10, "soft", P), allow_nan=False)
     assert {k for k, _ in app.TACK_CSV} - {"Vkt"} == set(app.TACK_KEYS)

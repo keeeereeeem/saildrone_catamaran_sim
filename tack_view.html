@@ -27,6 +27,8 @@ button.big { font-weight:700; min-width:104px; }
            overflow:hidden; background:var(--water); }
 #map { position:absolute; inset:0; width:100%; height:100%; display:block; cursor:grab; user-select:none; }
 #map.drag { cursor:grabbing; }
+#map .hnd { cursor:move; touch-action:none; }
+#map .hnd:hover { stroke-opacity:.9; }
 .ov { position:absolute; background:rgba(15,23,42,.9); border:1px solid var(--line); border-radius:8px;
       padding:4px 9px; pointer-events:none; }
 #info { top:8px; left:8px; max-width:calc(100% - 150px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -148,7 +150,7 @@ button.big { font-weight:700; min-width:104px; }
     <span id="status" class="status"></span>
   </div>
   <div class="main">
-    <div class="mapwrap" title="Sürükle: kaydır · Ctrl + tekerlek: yakınlaştır">
+    <div class="mapwrap" title="A ya da B'yi sürükle: rotayı değiştir · Boş yeri sürükle: kaydır · Ctrl + tekerlek: yakınlaştır">
       <svg id="map"></svg>
       <div id="info" class="ov"></div>
       <div id="wind" class="ov"></div>
@@ -183,17 +185,14 @@ button.big { font-weight:700; min-width:104px; }
   <div class="phases" id="phases"></div>
   <div class="charts" id="charts"></div>
 </div>
-<script>
+<script id="simsrc">
 /*__SIM__*/
-const D0 = __DATA__;
+</script>
+<script>
+// Veri Streamlit'ten gelir (dosya sonundaki "Streamlit bağlantısı"); compute() benzetimi ve türetilen serileri yeniler.
 // Benzetim tarayıcıda: SIM.simulateTack = app.py simulate_tack'in testle doğrulanmış karşılığı.
-const RUN = SIM.simulateTack(D0.rt, D0.tk, D0.ap, D0.env);
-const D = RUN.rec, TK = D0.tk;
-D.meta = Object.assign({}, D0.meta, { status: RUN.status, t_end: RUN.t_end, A: D0.rt.A, B: D0.rt.B, L: D0.rt.L, chi: D0.rt.chi,
-                                      lim: D0.rt.lim });
-D.cog = D.h.map((h, i) => (h + D.lam[i] + 360) % 360);
-D.psi_star = D.tgt.map((q, i) => (q + D.wd[i] + 720) % 360);
-const N = D.t.length, M = D.meta, NS = "http://www.w3.org/2000/svg";
+let D0 = null, D, TK, M, N = 0, nHat, segs, TACKS, nT, FMAX, MTIP;
+const NS = "http://www.w3.org/2000/svg";
 const KT = 0.514444, d2r = Math.PI / 180;
 const $ = id => document.getElementById(id);
 const el = (tag, attrs, parent) => {
@@ -205,23 +204,30 @@ const el = (tag, attrs, parent) => {
 const f1 = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1);
 const deg = v => ((v % 360) + 360) % 360;
 const cu = h => [Math.sin(h * d2r), Math.cos(h * d2r)];           // pusula birim vektörü (x Doğu, y Kuzey)
-const tHat = cu(M.chi), nHat = cu(M.chi + 90);
 
 // Kipler ve manevralar (0 Rota · 1 Orsa · 2 Tramola · 3 Ölü açıdan çıkış · 4 Hızlanma)
 const MCOL = ["#2DD4BF", "#38BDF8", "#F59E0B", "#EF4444", "#C084FC"];
-const MTIP = ["B'ye doğrudan gidiliyor: dümen A–B yönündeki çizgiyi izler.",
+function compute(run) {                                              // run: arka planda hesaplanmış sonuç (sürükleme önizlemesi)
+const RUN = run || SIM.simulateTack(D0.rt, D0.tk, D0.ap, D0.env);
+D = RUN.rec; TK = D0.tk;
+M = Object.assign({}, D0.meta, { status: RUN.status, t_end: RUN.t_end, A: D0.rt.A, B: D0.rt.B, L: D0.rt.L, chi: D0.rt.chi, lim: D0.rt.lim });
+N = D.t.length; nHat = cu(M.chi + 90);
+D.cog = D.h.map((h, i) => (h + D.lam[i] + 360) % 360);
+D.psi_star = D.tgt.map((q, i) => (q + D.wd[i] + 720) % 360);
+D.ukt = D.u.map(v => v / KT); D.aawkt = D.aaw.map(v => v / KT);
+FMAX = D.Fx.reduce((m, v, i) => Math.max(m, Math.hypot(v, D.Fy[i]), Math.abs(D.Y_h[i]), Math.abs(D.Y_r[i])), 1e-6);
+MTIP = ["B'ye doğrudan gidiliyor: dümen A–B yönündeki çizgiyi izler.",
   `Rüzgara ${TK.twa_up.toFixed(0)}° açıyla zikzak bacağı. B öbür kontradan tutulunca ya da koridor kenarına gelince tramola atılır.`,
   "Dümenle pruva rüzgarın önünden geçiriliyor. Pruva geçince ıskota boşlanır ki yelken tekneyi geri çevirmesin.",
   "Tekne ölü açıda kaldı. Iskota boş; tekne geri geri kayarken dümen ters çalışır ve pruvayı rüzgardan açar.",
   "Yeni kontrada açık rüzgarla hız alınıyor; hız gelince pruva orsaya çıkar."];
-const segs = [];                                                     // ardışık aynı kipteki kayıtlar
+segs = [];                                                     // ardışık aynı kipteki kayıtlar
 for (let i = 0; i < N; i++) {
   const q = segs[segs.length - 1];
   if (q && q.k === D.mode[i] && q.s === D.side[i]) q.i1 = i; else segs.push({ k: D.mode[i], s: D.side[i], i0: i, i1: i });
 }
 segs.forEach((q, j) => { if (j + 1 < segs.length) q.i1 = segs[j + 1].i0; });
-const segAt = i => { let lo = 0, hi = segs.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (segs[m].i0 <= i) lo = m; else hi = m - 1; } return segs[lo]; };
-const TACKS = [];                                                    // manevra: kip 2 ya da 3 → yeniden Rota/Orsa
+TACKS = [];                                                    // manevra: kip 2 ya da 3 → yeniden Rota/Orsa
 for (let j = 0; j < segs.length; j++) {
   if (segs[j].k !== 2 && segs[j].k !== 3) continue;
   const i0 = segs[j].i0, irons = segs[j].k === 3;
@@ -233,9 +239,12 @@ for (let j = 0; j < segs.length; j++) {
                gain: (D.x[i1] - D.x[i0]) * Math.sin(w) + (D.y[i1] - D.y[i0]) * Math.cos(w) });
   j = e - 1;
 }
-let nT = 0; TACKS.forEach(q => { q.no = q.irons ? "Ç" : String(++nT); });
+nT = 0; TACKS.forEach(q => { q.no = q.irons ? "Ç" : String(++nT); });
+}
+const segAt = i => { let lo = 0, hi = segs.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (segs[m].i0 <= i) lo = m; else hi = m - 1; } return segs[lo]; };
 
-let idx = 0, playing = false, simT = 0, last = null, follow = true, view = null, followS = null;
+let idx = 0, playing = false, simT = 0, last = null, follow = false, view = null, followS = null;
+let pt = null, touched = false;                                      // pt: sürüklenen nokta ("A" / "B"); touched: ipucu artık gerekmez
 
 // ---------------- Harita ----------------
 const map = $("map");
@@ -254,6 +263,12 @@ function niceStep() {
   return steps.find(s => s >= target) || 10000;
 }
 const gGrid = el("g", {}, map), gTrack = el("g", {}, map), gPath = el("g", {}, map), gOver = el("g", {}, map);
+// A ve B tutamakları: her çizimde yeniden yaratılmaz (sürükleme sırasında aynı öğe kalmalı)
+const HND = {};
+for (const k of ["A", "B"]) {
+  HND[k] = el("circle", { r: 17, class: "hnd", fill: "#E2E8F0", "fill-opacity": 0.001, stroke: "#E2E8F0", "stroke-opacity": .45, "stroke-width": 1.5, "stroke-dasharray": "3 3" }, map);
+  el("title", {}, HND[k]).textContent = `${k} noktası: sürükleyerek taşı`;
+}
 const pFull = el("path", { fill: "none", stroke: "#94A3B8", "stroke-opacity": .35, "stroke-width": 1.5 }, gPath);
 const pCol = MCOL.map(c => el("path", { fill: "none", stroke: c, "stroke-width": 3, "stroke-linecap": "round",
                                         "stroke-linejoin": "round" }, gPath));
@@ -298,6 +313,12 @@ function drawTrack() {
   for (const [p, c, t] of [[[ax, ay], "#0F172A", "A"], [[bx, by], "#16A34A", "B"]]) {
     el("circle", { cx: p[0], cy: p[1], r: 9, fill: c, stroke: "#E2E8F0", "stroke-width": 1.5 }, gTrack);
     el("text", { x: p[0], y: p[1] + 4, fill: "#fff", "font-size": 11, "font-weight": 700, "text-anchor": "middle" }, gTrack).textContent = t;
+    HND[t].setAttribute("cx", p[0]); HND[t].setAttribute("cy", p[1]);
+  }
+  if (!touched) {
+    const left = bx + 130 > W();                                     // ipucu: ilk sürüklemeye kadar B'nin yanında
+    el("text", { x: bx + (left ? -24 : 24), y: by + 4, fill: "#CBD5E1", "font-size": 12, "font-weight": 600, "text-anchor": left ? "end" : "start" }, gTrack)
+      .textContent = "B'yi sürükle";
   }
 }
 function drawPath() {
@@ -307,7 +328,8 @@ function drawPath() {
   pFull.setAttribute("d", d);
   const parts = MCOL.map(() => "");
   let prevC = -1, px = 0, py = 0;
-  for (let i = 0; i <= idx; i = i === idx ? i + 1 : Math.min(i + SK, idx)) {
+  const last = pt ? N - 1 : idx;                                     // nokta sürüklenirken bütün yol renkli
+  for (let i = 0; i <= last; i = i === last ? i + 1 : Math.min(i + SK, last)) {
     const [x, y] = w2s(D.x[i], D.y[i]);
     if (i > 0) {
       const c = cls(i);
@@ -343,7 +365,7 @@ function drawOverlay() {
   el("path", { d: `M${bx} ${by} L${bx + a0[0] * Rn} ${by - a0[1] * Rn} A${Rn} ${Rn} 0 0 1 ${bx + a1[0] * Rn} ${by - a1[1] * Rn} Z`,
                fill: "#EF4444", "fill-opacity": .13, stroke: "#EF4444", "stroke-opacity": .45, "stroke-width": 1 }, gOver);
   for (const q of TACKS) {                                           // manevra noktaları
-    if (q.i0 > i) continue;
+    if (q.i0 > i && !pt) continue;
     const [px, py] = w2s(D.x[q.i0], D.y[q.i0]);
     if (Math.hypot(px - bx, py - by) < 24) continue;
     const c = el("circle", { cx: px, cy: py, r: 8, fill: q.irons ? "#EF4444" : "#F59E0B", stroke: "#0F172A", "stroke-width": 1.5 }, gOver);
@@ -407,11 +429,13 @@ function wingPath(ds, my, ch) {
   return "M" + up.concat(lo.reverse()).map(q => q[0].toFixed(1) + " " + q[1].toFixed(1)).join("L") + "Z";
 }
 function drawMap() {
+  if (!N) return;
   if (W() < 20 || H() < 20) return;                                  // harita henüz yerleşmedi
   if (!view || !(view.s > 1e-9)) fitAll();
   if (follow) { if (!followS) followS = Math.max(view.s, Math.min(W(), H()) / 90); view = { cx: D.x[idx], cy: D.y[idx], s: followS }; }
   const k = D.mode[idx], nd = TACKS.filter(q => !q.irons && q.i0 <= idx).length;
-  $("info").innerHTML = `<b style="color:${MCOL[k]}">${M.modes[k]}</b> · B'ye <b>${D.dist[idx].toFixed(0)} m</b> · ` +
+  $("info").innerHTML = pt ? `<b>${pt}</b> · Doğu <b>${M[pt][0]} m</b> · Kuzey <b>${M[pt][1]} m</b> · A–B <b>${M.L.toFixed(0)} m</b>` :
+                        `<b style="color:${MCOL[k]}">${M.modes[k]}</b> · B'ye <b>${D.dist[idx].toFixed(0)} m</b> · ` +
                         `tramola <b>${nd}</b>/${nT}`;
   drawWind();
   $("mini").style.display = follow && H() >= 300 ? "" : "none";
@@ -444,6 +468,7 @@ function bar(name, val, scale, color, unit) {
          `<span class="v">${f1(val)}${unit || "°"}</span></div>`;
 }
 function drawPanel() {
+  if (!N) return;
   const i = idx, k = D.mode[i], irons = Math.abs(D.twa[i]) < M.lim;
   $("modebox").innerHTML = `<div class="modebox" style="border-color:${MCOL[k]};background:${MCOL[k]}1A"><b style="color:${MCOL[k]}">${M.modes[k]}</b>` +
     `<div>${MTIP[k]}</div></div>`;
@@ -466,7 +491,6 @@ document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
   document.querySelectorAll(".tab").forEach(t => { const on = t === b; t.classList.toggle("on", on); $(t.dataset.pane).hidden = !on; });
   drawPanel();
 });
-const FMAX = D.Fx.reduce((m, v, i) => Math.max(m, Math.hypot(v, D.Fy[i]), Math.abs(D.Y_h[i]), Math.abs(D.Y_r[i])), 1e-6);
 function drawForces() {
   fsvg.innerHTML = "";
   const w = fsvg.clientWidth || 280, h = fsvg.clientHeight || 160, cx = w / 2, cy = h / 2 + 4, Lp = 104, sep = 30, sc = 58 / FMAX, i = idx;
@@ -497,7 +521,6 @@ function drawForces() {
 }
 
 // ---------------- Grafikler ----------------
-D.ukt = D.u.map(v => v / KT); D.aawkt = D.aaw.map(v => v / KT);
 const CATALOG = [                                                    // seriler: [alan, renk, ad]
   { id: "twa", t: "Rüzgara göre pruva TWA (°)", s: [["tgt", "#A78BFA", "hedef"], ["twa", "#E2E8F0", "TWA"]], zero: true, dead: true },
   { id: "V", t: "İleri hız (kt)", s: [["ukt", "#22C55E", "u"]], zero: true },
@@ -537,8 +560,10 @@ chSel.forEach((id, k) => {
   svg.addEventListener("pointerdown", ev => { seekChart(ev, svg); svg.setPointerCapture(ev.pointerId); });
   svg.addEventListener("pointermove", ev => { if (ev.buttons) seekChart(ev, svg); });
 });
+function buildStrip() {
 $("mleg").innerHTML = M.modes.map((n, k) => `<span><i style="background:${MCOL[k]}"></i>${n}</span>`).join("") +
   `<span style="margin-left:auto">Kesikli gri: koridor · kırmızı dilim: ölü açı ±${M.lim.toFixed(0)}°</span>`;
+$("phases").innerHTML = "";
 for (const s of segs) {                                              // kip şeridi: genişlik süreyle orantılı
   const d = document.createElement("div"), T = D.t[s.i1] - D.t[s.i0]; d.className = "seg"; d.style.background = MCOL[s.k];
   d.style.flex = `${Math.max(T, 0.25)} 1 0`;
@@ -547,9 +572,11 @@ for (const s of segs) {                                              // kip şer
   d.onclick = () => { setIdx(s.i0); simT = D.t[idx]; };
   s.el = d; $("phases").appendChild(d);
 }
+}
 
 const PADL = 40, PADR = 8, PADT = 6, PADB = 16;
 function drawCharts() {
+  if (!N) return;
   for (const ch of charts) {
     const { c, svg } = ch;
     svg.innerHTML = "";
@@ -607,7 +634,7 @@ function seekChart(ev, svg) {
 }
 
 // ---------------- Oynatma ----------------
-const slider = $("slider"); slider.max = N - 1;
+const slider = $("slider");
 function setIdx(i) {
   idx = Math.max(0, Math.min(N - 1, i)); slider.value = idx;
   $("tm").textContent = `${D.t[idx].toFixed(1)} / ${D.t[N - 1].toFixed(1)} s`;
@@ -617,16 +644,17 @@ slider.addEventListener("input", () => { setIdx(+slider.value); simT = D.t[idx];
 $("bPlay").onclick = () => {
   playing = !playing;
   if (playing && idx >= N - 1) { idx = 0; simT = 0; }
-  last = null; $("bPlay").textContent = playing ? "⏸ Duraklat" : "▶ Oynat";
+  last = null; playLabel();
 };
+function playLabel() { $("bPlay").textContent = playing ? "⏸ Duraklat" : "▶ Oynat"; }
 $("bReset").onclick = () => { simT = 0; setIdx(0); };
 function tick(now) {
-  if (playing) {
+  if (playing && !pt) {
     if (last !== null) simT += (now - last) / 1000 * +$("spd").value;
     last = now;
     const i = Math.min(N - 1, Math.round(simT / M.rec_dt));
     if (i !== idx) setIdx(i);
-    if (idx >= N - 1) { playing = false; $("bPlay").textContent = "▶ Oynat"; }
+    if (idx >= N - 1) { playing = false; playLabel(); }
   }
   requestAnimationFrame(tick);
 }
@@ -643,16 +671,80 @@ function zoom(f, sx, sy) {
 $("bIn").onclick = () => zoom(1.5); $("bOut").onclick = () => zoom(1 / 1.5);
 map.addEventListener("wheel", ev => { if (!ev.ctrlKey) return; ev.preventDefault(); const r = map.getBoundingClientRect(); zoom(ev.deltaY < 0 ? 1.2 : 1 / 1.2, ev.clientX - r.left, ev.clientY - r.top); }, { passive: false });
 let drag = null;
-map.addEventListener("pointerdown", ev => { drag = [ev.clientX, ev.clientY, view.cx, view.cy]; map.classList.add("drag"); map.setPointerCapture(ev.pointerId); });
+const freeView = () => { const keep = { ...view }; follow = false; $("bFollow").classList.remove("on"); $("bAll").classList.remove("on"); view = keep; };
+map.addEventListener("pointerdown", ev => {
+  if (ev.button || !N) return;
+  const k = ["B", "A"].find(q => ev.target === HND[q]);
+  map.setPointerCapture(ev.pointerId); map.classList.add("drag");
+  if (k) { if (follow) freeView(); beginMove(k, ev); } else drag = [ev.clientX, ev.clientY, view.cx, view.cy];
+});
 map.addEventListener("pointermove", ev => {
+  if (pt) return moveTo(ev);
   if (!drag || Math.hypot(ev.clientX - drag[0], ev.clientY - drag[1]) < 4) return;
-  if (follow) {                                                     // sürükleme takip modunu bırakır
-    const keep = { ...view }; follow = false;
-    $("bFollow").classList.remove("on"); $("bAll").classList.remove("on"); view = keep;
-  }
+  if (follow) freeView();                                           // sürükleme takip modunu bırakır
   view.cx = drag[2] - (ev.clientX - drag[0]) / view.s; view.cy = drag[3] + (ev.clientY - drag[1]) / view.s; drawMap();
 });
-map.addEventListener("pointerup", () => { drag = null; map.classList.remove("drag"); });
+map.addEventListener("pointerup", () => { drag = null; map.classList.remove("drag"); if (pt) endMove(true); });
+// Dokunmatik: tutamaktan başlayan hareket sayfayı kaydırmasın (CSS touch-action SVG içindeki öğede yetmiyor)
+map.addEventListener("touchstart", ev => { if (ev.target === HND.A || ev.target === HND.B) ev.preventDefault(); }, { passive: false });
+map.addEventListener("pointercancel", () => { drag = null; map.classList.remove("drag"); if (pt) endMove(false); });
+
+// ---------------- A / B taşıma: rota tarayıcıda anında yeniden hesaplanır, bırakınca sayı kutularına yazılır ----------------
+let mv = null, seq = 0, queued = null;
+function beginMove(k, ev) {
+  const r = map.getBoundingClientRect(), [px, py] = w2s(...M[k]);
+  mv = { d0: D0, off: [px - (ev.clientX - r.left), py - (ev.clientY - r.top)], x0: ev.clientX, y0: ev.clientY, raf: 0, moved: false, stale: false, busy: false };
+  pt = k; idx = 0; simT = 0; drawMap();
+}
+function moveTo(ev) {
+  if (!mv.moved && Math.hypot(ev.clientX - mv.x0, ev.clientY - mv.y0) < 3) return;
+  mv.moved = true; touched = true;
+  const r = map.getBoundingClientRect(), c = v => Math.max(-5000, Math.min(5000, Math.round(v)));
+  const sx = ev.clientX - r.left + mv.off[0], sy = ev.clientY - r.top + mv.off[1];
+  mv.p = [c(view.cx + (sx - W() / 2) / view.s), c(view.cy - (sy - H() / 2) / view.s)];
+  if (!mv.raf) mv.raf = requestAnimationFrame(() => { if (mv) { mv.raf = 0; place(); } });
+}
+function place() {                                                   // çizgi ve nokta hemen, yol arka plandaki hesap bitince
+  const A = pt === "A" ? mv.p : D0.rt.A, B = pt === "B" ? mv.p : D0.rt.B;
+  if (Math.hypot(B[0] - A[0], B[1] - A[1]) < 5) return;               // app.py _route_ok: A–B en az 5 m
+  const [rt, tk] = SIM.tackRoute(D0.rt, D0.tk, A, B);
+  D0 = Object.assign({}, D0, { rt, tk }); mv.stale = true;
+  syncRoute(); preview(); drawMap();
+}
+const syncRoute = () => { M = Object.assign({}, M, { A: D0.rt.A, B: D0.rt.B, L: D0.rt.L, chi: D0.rt.chi }); nHat = cu(D0.rt.chi + 90); };
+// Önizleme ayrı iş parçacığında: harita takılmaz, hep en son konum hesaplanır. Worker açılamazsa yol bırakınca çizilir.
+let worker = null;
+try {
+  worker = new Worker(URL.createObjectURL(new Blob([$("simsrc").textContent +
+    "\nonmessage = e => { const d = e.data; postMessage({ id: d.id, run: SIM.simulateTack(d.rt, d.tk, d.ap, d.env) }); };"], { type: "text/javascript" })));
+  worker.onerror = () => { worker = null; };
+  worker.onmessage = e => {
+    if (!mv || e.data.id !== mv.id) return;                           // eski sürüklemenin yanıtı
+    const last = mv.sent === D0;
+    compute(e.data.run); syncRoute(); showStatus(); drawMap();
+    mv.busy = false; mv.stale = !last;
+    if (!last) preview();
+  };
+} catch (_) { worker = null; }
+let moveId = 0;
+function preview() {
+  if (!worker || mv.busy) return;
+  mv.busy = true; mv.sent = D0; mv.id = mv.id || ++moveId;
+  worker.postMessage({ id: mv.id, rt: D0.rt, tk: D0.tk, ap: D0.ap, env: D0.env });
+}
+function endMove(ok) {
+  const m = mv, was = playing;
+  if (m.raf) { cancelAnimationFrame(m.raf); if (ok) place(); }
+  if (ok && m.stale) compute();
+  if (!ok) { D0 = m.d0; compute(); }
+  pt = null; mv = null;
+  show(false); playing = was; last = null; playLabel();
+  if (ok && m.moved) {
+    const o = p => { const [x, y] = w2s(...p); return x < 20 || y < 20 || x > W() - 20 || y > H() - 20; };
+    if (o(M.A) || o(M.B)) setFollow(false);                          // nokta görünümün dışına bırakıldı: hepsini sığdır
+    stSend("streamlit:setComponentValue", { value: { A: M.A, B: M.B, seq: ++seq }, dataType: "json" });
+  } else if (queued) { const q = queued; queued = null; receive(q); }
+}
 
 // ---------------- Özet ----------------
 const esc = t => String(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
@@ -696,23 +788,42 @@ function saveCsv(tr) {
   a.download = tr ? "tramola_benzetimi_excel.csv" : "tramola_benzetimi.csv"; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
-buildSummary();
 
 // ---------------- Başlangıç ----------------
-const ST = { reached: ["#22C55E", `B'ye ulaştı · ${M.t_end.toFixed(0)} s · ${nT} tramola`],
-             time: ["#F59E0B", `Süre doldu (${TK.t_max.toFixed(0)} s), B'ye ${D.dist[N - 1].toFixed(0)} m kaldı`] };
-const [sc, stx] = ST[M.status]; const sEl = $("status");
-sEl.textContent = stx; sEl.style.color = sc; sEl.style.borderColor = sc; sEl.style.background = sc + "1A";
+function showStatus() {
+  const [c, t] = M.status === "reached" ? ["#22C55E", `B'ye ulaştı · ${M.t_end.toFixed(0)} s · ${nT} tramola`] :
+    ["#F59E0B", `Süre doldu (${TK.t_max.toFixed(0)} s), B'ye ${D.dist[N - 1].toFixed(0)} m kaldı`];
+  const e = $("status"); e.textContent = t; e.style.color = c; e.style.borderColor = c; e.style.background = c + "1A";
+}
 function drawWind() {
   const wd = D.wd[idx];
   $("wind").innerHTML = `<svg width="30" height="30" viewBox="-15 -15 30 30"><g transform="rotate(${wd})"><line y1="-13" y2="7" stroke="#60A5FA" stroke-width="2.5"/>` +
     `<path d="M-6 4 L0 13 L6 4 Z" fill="#60A5FA"/></g></svg><br>Rüzgar ${M.tws_kt.toFixed(0)} kt<br><span class="hint">${Math.abs(wd) < 0.5 ? "kuzeyden" : "yön " + deg(wd).toFixed(0) + "°"}</span>`;
 }
-setFollow(false);
-setIdx(0);
-drawCharts();
-new ResizeObserver(() => { if (!follow) fitAll(); drawMap(); drawCharts(); drawPanel(); }).observe(document.body);
+// Yeni sonuç ekrana: baştan başlar. fit: tüm yolu sığdır (takip açıksa takip sürer)
+function show(fit) {
+  playing = false; playLabel(); simT = 0; idx = 0; slider.max = N - 1;
+  showStatus(); buildStrip(); buildSummary();
+  if (fit) { followS = null; if (!follow) fitAll(); else view = null; }
+  setIdx(0); drawCharts();
+}
+// ---------------- Streamlit bağlantısı (özel bileşen protokolü) ----------------
+const stSend = (type, d) => parent.postMessage(Object.assign({ isStreamlitMessage: true, type }, d), "*");
+const sendHeight = () => stSend("streamlit:setFrameHeight", { height: innerWidth >= 820 ? 915 : Math.ceil($("app").getBoundingClientRect().height) + 6 });
+const keyOf = d => JSON.stringify([d.rt.A, d.rt.B, d.rt.lim, d.rt.V_up, d.rt.st0, Object.assign({}, d.tk, { t_max: 0 }), d.ap, d.env, d.meta]);
+function receive(d) {
+  if (pt) { queued = d; return; }                                    // sürükleme sürerken gelen veri bekler
+  if (d.seq < seq) return;                                           // önceki sürüklemenin geç gelen yanıtı
+  seq = d.seq;
+  if (D0 && keyOf(d) === keyOf(D0)) return;                          // kendi gönderdiğimiz rota: yeniden başlatma
+  D0 = d; compute(); show(true);
+}
+addEventListener("message", ev => { if (ev.data && ev.data.type === "streamlit:render") receive(ev.data.args.data); });
+$("bAll").classList.add("on");
+new ResizeObserver(() => { sendHeight(); if (pt) return; if (!follow && N) fitAll(); drawMap(); drawCharts(); drawPanel(); }).observe(document.body);
 requestAnimationFrame(tick);
+stSend("streamlit:componentReady", { apiVersion: 1 });
+sendHeight();
 </script>
 </body>
 </html>

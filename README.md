@@ -14,7 +14,7 @@ Makalelerde verilmeyen katsayılar uygulamada "VARSAYIM" olarak işaretlidir.
 
 - **Kokpit:** sabit pruva ve dümenle kuvvet dengesi, kısa rota tahmini.
 - **A→B Rota:** kaskad PID otopilotla düz rota takibi.
-- **Tramola:** B ölü açıdaysa ya da yolda rüzgâr dönerse zikzakla gidiş, ölü açıdan çıkış.
+- **Tramola:** B ölü açıdaysa ya da yolda rüzgâr dönerse zikzakla gidiş, ölü açıdan çıkış. Haritada A ve B sürüklenerek rota değiştirilir.
 - **Kumanda ile sür:** tekneyi kumanda ya da klavyeyle kullanma.
 
 Fizik Python'dadır (`app.py`); tarayıcıdaki karşılığı `sim_physics.js`. Testler ikisinin aynı sonucu verdiğini sınar:
