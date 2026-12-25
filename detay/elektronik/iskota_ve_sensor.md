@@ -88,7 +88,7 @@ Milin torku simülasyondaki dümen katsayılarıyla, basınç merkezi kordun %25
 | 3,5 kt | 7,8 | 15,7 | 4,2 | 7,5 kg·cm |
 
 - MG996R 3 kt'ta 20° dümende yaklaşık 2 kat paylı; değiştirmek şart değil. Su geçirmezliği ve modelin gerçekten MG996R olduğu kontrol edilmeli.
-- **Dümen açısı sınırlı:** bu kollarla servo ±60° dönünce dümen yaklaşık ±29° döner; geometrik sınır 34°. Simülasyondaki ±35° sınırı gerçekte ulaşılamıyor; tramola yazılırken 29° alınmalı.
+- **Dümen açısı sınırlı:** bu kollarla servo ±60° dönünce dümen yaklaşık ±29° döner; geometrik sınır 34°. Simülasyonda Rota ve Tramola ±29° kullanıyor; yalnız kokpit kaydırıcısı ±35°'ye kadar gidiyor.
 
 ## 6. Montaj ölçüleri
 
