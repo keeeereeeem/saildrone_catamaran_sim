@@ -18,12 +18,15 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import app  # noqa: E402
 
 P = app.Params()
+# Varsayılan teknede itki motoru suda ve pervanesi kilitli (ölü açı ≈61°). Genel yelken davranışını dar açılarda sınayan testler
+# motoru sudan çıkarılmış tekneyi kullanır; motorun kendi etkisi 'İtki motoru' testlerinde.
+P_MOTORSUZ = replace(P, CDA_motor=0.0)
 # Eski 1.80 m referans tekne (Params varsayılanları gerçek platform CAD ölçülerine güncellenmeden önceki değerler).
 # Bazı dinamik testlerin zaman/açı aralıkları bu tekneye göre kalibre edildi; sınadıkları MANTIK (rota tutarlılığı,
 # ölü açıda takılma algılama, dümen dengesi) tekne boyutundan bağımsız olduğu için o testler bu tekneyle çalışır.
 # Gerçek platformun (1.10 m) aynı manevralardaki davranışı ayrıca "Gerçek platform" bölümünde sınanır.
 # Yelken v1'den önceki donanım; aşağıdaki iki eski tekne bununla kalibre edildi.
-ESKI_YELKEN = dict(A_soft=0.75, boom_len=0.55, x_mast=0.12, h_CE=0.75)
+ESKI_YELKEN = dict(A_soft=0.75, boom_len=0.55, x_mast=0.12, h_CE=0.75, S_corr=1.0, CDA_motor=0.0)
 P_REF = replace(P, mass=25.0, L=1.80, hull_sep=0.80, hull_B=0.18, Cb=0.45, A_rud=0.02, AR_rud=2.0, **ESKI_YELKEN)
 # Gerçek platform, 25 kg varsayılırken (50 kg bilgisi gelmeden önce). Aşağıda P_25 kullanan testlerin zaman/açı aralıkları
 # bu ağırlığa göre kalibre edildi; 50 kg'da tekne ölü açıya daha kolay takılıyor (kanat da dahil).
@@ -54,7 +57,7 @@ def test_head_to_wind_does_not_move(sail):
 @pytest.mark.parametrize("sail", SAILS)
 def test_nogo_limit_in_realistic_range(sail):
     """Ölü açı sınırı gerçek yelkenliler için tipik 30°–55° aralığında olmalı."""
-    lim = app.nogo_limit(10, sail, P)
+    lim = app.nogo_limit(10, sail, P_MOTORSUZ)
     assert lim is not None and 30 <= lim <= 55
 
 
@@ -90,7 +93,7 @@ def test_in_irons_drifts_backward_downwind(sail):
 @pytest.mark.parametrize("h", (50, 60, 90, 120, 150))      # 45°, dümensiz bez yelkenin ölü açısında (≈45.3°)
 def test_port_starboard_mirror_symmetry(sail, h):
     """θ ve 360−θ aynalı olmalı: hız aynı, yanal kuvvet/drift ters işaretli."""
-    a, b = eq(h, sail=sail), eq(360 - h, sail=sail)
+    a, b = eq(h, sail=sail, p=P_MOTORSUZ), eq(360 - h, sail=sail, p=P_MOTORSUZ)
     assert a["V"] == pytest.approx(b["V"], rel=1e-3)
     assert a["Fy"] == pytest.approx(-b["Fy"], rel=1e-3, abs=1e-3)
     assert a["lam"] == pytest.approx(-b["lam"], rel=1e-3, abs=1e-3)
@@ -119,7 +122,7 @@ def test_rudder_sign(sail):
     """+δr sancağa (pruva artar), −δr iskeleye döndürür."""
     assert eq(90, dr=+10, sail=sail)["r"] > 0.5
     assert eq(90, dr=-10, sail=sail)["r"] < -0.5
-    assert app.wrap180(path(90, dr=+10, sail=sail, horizon=10)[-1, 4] - 90) > 20
+    assert app.wrap180(path(90, dr=+10, sail=sail, horizon=10, p=P_MOTORSUZ)[-1, 4] - 90) > 20
 
 
 def test_turn_radius_plausible():
@@ -232,11 +235,11 @@ def _badge(at):
 
 
 def test_ui_badge_shows_trap():
-    """Arayüz: bez yelken, pruva 90°, dümen −15° → sağ üst rozet ÖLÜ AÇIDA KALDI; kanatta APAZ kalır."""
+    """Arayüz: pruva 90°, dümen 0 → kanatta rozet APAZ kalır; bez yelken orsalayıp takılır, rozet ÖLÜ AÇIDA KALDI.
+    (55.2 kg'da kanat da dümen −5° ve ötesinde takılıyor; bu yüzden dümen 0.)"""
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(os.path.join(os.path.dirname(app.__file__), "app.py"), default_timeout=180).run()
-    at.slider[1].set_value(-15).run()               # -20°de dümen tutunma kaybına girer, rozet YOL YOK olur
-    assert "APAZ" in _badge(at)                     # kanat: girip çıkıyor → başlangıç durumu
+    assert "APAZ" in _badge(at)                     # kanat: ölü açıya girmiyor
     at.button[1].click().run()                      # Bez Yelken
     b = _badge(at)
     assert "ÖLÜ AÇIDA KALDI" in b and "takıldı" in b
@@ -247,8 +250,8 @@ def test_ui_number_box_and_slider_stay_in_sync():
     """Arayüz: kutuya yazılan değer kaydırıcıya ve hesaba geçer; kaydırıcı da kutuyu günceller."""
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(os.path.join(os.path.dirname(app.__file__), "app.py"), default_timeout=180).run()
-    at.number_input(key="heading__n").set_value(60).run()     # 52 kg'da kanat 45°'de dümensiz ölü açıya takılıyor
-    assert at.slider(key="heading__s").value == 60
+    at.number_input(key="heading__n").set_value(70).run()     # 55.2 kg'da kanat 60°'de dümensiz ölü açıya takılıyor
+    assert at.slider(key="heading__s").value == 70
     assert "DAR APAZ" in _badge(at)
     at.slider(key="tws__s").set_value(15).run()
     assert at.number_input(key="tws__n").value == 15
@@ -284,7 +287,7 @@ def route(sail="wing", B=(200, 0), e0=30, he=0, p=P, **ap):
 @pytest.mark.parametrize("e0", (30, -30))
 def test_route_converges_onto_line_and_reaches_B(sail, e0):
     """A'nın 30 m dışından başlayan tekne rotaya oturur (|e| < 0.5 m, aşım < 1 m) ve B'ye ulaşır."""
-    r = route(sail, e0=e0)
+    r = route(sail, e0=e0, p=P_MOTORSUZ)
     assert r["status"] == "reached"
     assert abs(r["e"][-1]) < 0.5
     overshoot = -r["e"].min() if e0 > 0 else r["e"].max()
@@ -437,7 +440,7 @@ def test_route_csv_has_all_columns_both_formats():
 @pytest.mark.parametrize("sail", SAILS)
 def test_hull_speed_limit(sail):
     """Deplasman gövdesi: yarı-kayış olmadan Froude sayısı ~0.7'yi pek aşamaz."""
-    assert eq(90, tws=30, sail=sail)["Fr"] < 0.7
+    assert eq(90, tws=30, sail=sail, p=P_MOTORSUZ)["Fr"] < 0.7
 
 
 def test_rudder_zero_wing_settles_on_beam_reach():
@@ -452,7 +455,7 @@ def test_rudder_zero_soft_rounds_up_into_irons():
     Düz rota için gereken dümen pozitif (boca yönü) olmalı."""
     lim = app.nogo_limit(10, "soft", P)
     # Tekne rüzgarı geçip öbür yanda da takılabilir (v1'de 334° = -26°); bu yüzden rüzgara göre MUTLAK açıya bakılır.
-    late = app.wrap180(path(90, sail="soft", horizon=60)[-40:, 4])       # son 10 s
+    late = app.wrap180(path(90, sail="soft", horizon=90)[-40:, 4])       # son 10 s (v2 tekne ~65 s'de duruluyor)
     assert np.abs(late).max() < lim
     assert eq(90, sail="soft")["d_bal"] > 0
     assert abs(eq(90, sail="soft", dr=eq(90, sail="soft", p=P_25)["d_bal"], p=P_25)["r"]) < 0.05
@@ -545,22 +548,46 @@ def test_js_autopilot_route_identical(js, sail, e0, he):
 # 7) Gerçek platform (CAD: Sail_Boat_Katamaran_red_v2.STEP) — hidrostatik ve tam pupa
 # ----------------------------------------------------------------------------
 def test_platform_hydrostatics_match_cad_geometry():
-    """CAD hacminden hesaplanan değerler (tatlı su): 50 kg'da T = 139 mm, ıslak alan 0.92 m²; 2.4 kg direk/yelkenle T ≈ 142 mm.
+    """CAD yüzeyinden hesaplanan değerler (tatlı su): 50 kg'da T = 139.6 mm, 55.2 kg'da (5.2 kg yelken donanımı) T = 147.5 mm.
     Model Cb·L·B·T ve Mumford formülleriyle buna yakın çıkmalı; doğrultucu moment,
-    rüzgaraltı gövde güverteye kadar battığında (45.3 kg) (2·45.3 − 52.4)·g·(0.58/2)."""
-    assert P.mass == pytest.approx(52.4)
-    assert P.draft == pytest.approx(0.1424, abs=0.002)
-    assert 0.85 < P.S_wet < 1.05
-    assert P.righting_moment == pytest.approx((2 * 45.3 - 52.4) * 9.81 * 0.29, rel=1e-6)
+    rüzgaraltı gövde güverteye kadar battığında (45.3 kg) (2·45.3 − 55.2)·g·(0.58/2)."""
+    assert P.mass == pytest.approx(55.2)
+    assert P.draft == pytest.approx(0.1475, abs=0.001)
+    assert P.S_wet == pytest.approx(0.981, abs=0.005)            # SLDASM yüzeyi, su hattının altı, ayna hariç
+    assert P.righting_moment == pytest.approx((2 * 45.3 - 55.2) * 9.81 * 0.29, rel=1e-6)
     light = replace(P, mass=25.0)                               # gövde hacmi yetiyorsa klasik m·g·b/2
     assert light.righting_moment == pytest.approx(25 * 9.81 * 0.29, rel=1e-6)
 
 
+def test_motor_drag_force():
+    """İtki motoru: düz giderken direnç tam ½·ρ·CD·A·u² artar, yanal kayarken yanal kuvvet ve moment de ekler; 0'da etkisizdir."""
+    def b(u, v, p):
+        return app._route_deriv(np.array([0, 0, 90.0, u, v, 0.0]), 0.0, 10, "opt", 0, "soft", p)[1]
+    k = 0.5 * app.RHO_WATER * P.CDA_motor
+    assert P.CDA_motor == pytest.approx(0.0035 * 1.1 + 0.0034 * 0.3 + 0.0125 * 1.2, abs=0.0005)      # boru + gövde + kilitli kanatlar
+    a, c = b(1.2, 0.0, P), b(1.2, 0.0, P_MOTORSUZ)
+    assert a["R"] - c["R"] == pytest.approx(k * 1.2 ** 2) and a["X"] - c["X"] == pytest.approx(-k * 1.2 ** 2)
+    a, c, V = b(1.0, 0.3, P), b(1.0, 0.3, P_MOTORSUZ), math.hypot(1.0, 0.3)
+    assert a["Y"] - c["Y"] == pytest.approx(-k * V * 0.3) and a["N"] - c["N"] == pytest.approx(-k * V * 0.3 * P.x_motor)
+
+
+def test_motor_narrows_sailable_angles():
+    """Ölü açı: motorsuz < pervane serbest < pervane kilitli; kilitli halde 10 kt'ta 55° orsa artık gidilemez."""
+    lim = [app.nogo_limit(10, "soft", replace(P, CDA_motor=c)) for c in (0.0, 0.009, 0.020)]
+    assert lim[0] < lim[1] < lim[2] and lim[0] < 50 and lim[2] > 55
+    assert eq(90, sail="soft")["V"] < 0.65 * eq(90, sail="soft", p=P_MOTORSUZ)["V"]
+
+
 def test_soft_sail_dimensions_consistent():
-    """Alan = ön kenar × alt kenar / 2 ve h_CE aynı üçgenden: ön kenar 1.43 m, alt kenar 0.70 m, yelken altı z = 0.232 m."""
-    luff = 2 * P.A_soft / P.boom_len
-    assert luff == pytest.approx(1.43, abs=0.01)
-    assert P.h_CE == pytest.approx(0.232 + luff / 3 + 0.270 - P.draft / 2, abs=0.01)
+    """v2 yelkeni: orsa 1.530, altabaşo 0.742, tepe 0.167 m. Düz kenarlı yamuk 0.695 m²; kalanı arka kenar kavisi.
+    Basınç merkezi yüksekliği bumba ekseninden (iskeletin 235 mm üstü) ve yamuğun ağırlık merkezinden, bağımsız hesap."""
+    luff, foot, head = 1.530, P.boom_len, 0.167
+    duz = (foot + head) / 2 * luff
+    assert 1.0 < P.A_soft / duz < 1.12
+    z_ce = 0.235 + luff / 3 * (foot + 2 * head) / (foot + head)          # iskeletin üstünden
+    assert P.h_CE == pytest.approx(z_ce + 0.270 - P.draft / 2, abs=0.03)
+    assert P.x_mast == pytest.approx(0.266 - z_ce * math.tan(math.radians(2)), abs=0.002)      # taban Z −854, 2° kıça yatık direk
+    assert P.ce_frac == pytest.approx((foot ** 2 + foot * head + head ** 2) / (3 * (foot + head)) / foot, abs=0.01)
 
 
 @pytest.mark.parametrize("sail", SAILS)

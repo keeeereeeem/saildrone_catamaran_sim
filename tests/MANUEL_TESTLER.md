@@ -101,6 +101,10 @@ Otomatik karşılığı: `test_js_*` testleri fiziği ve otopilotu Chrome'un mot
 
 ## H. Tramola sayfası (`/tramola`)
 
+> **Dikkat:** Bu tablodaki süreler v1 teknesine (52,4 kg, 0,50 m²) aittir. v2 varsayılanlarında (55,2 kg, 0,75 m², direk 0,236 m,
+> itki motoru suda, tramolada 10 N motor yardımı, 70° orsa) süreler farklıdır: H1 bez yelkenle 657 s'de, 8 tramolayla varır. Motor yardımı 0 yapılınca
+> "Süre doldu" çıkması beklenir (`detay/yelken/v2_kontrol.md`).
+
 Gerçek platform (v1, 52,4 kg), 10 kt, otomatik trim açık. Süreler kanat / bez.
 
 | # | Ne yapılır | Beklenen |

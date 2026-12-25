@@ -15,7 +15,10 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import app  # noqa: E402
 
-P, SAILS = app.Params(), ("wing", "soft")
+P0, SAILS = app.Params(), ("wing", "soft")
+# Tramola mantığı, payı olan bir tekneyle sınanır: motor suda değil, direk 0.25 m. Varsayılan 0.236 m sınırda: motorsuz tekne B'ye
+# tramolayla varıyor ama ölü açıda duran tekne çıkamayabiliyor. Varsayılan direk: test_default_mast_* (detay/yelken/v2_kontrol.md).
+P = replace(P0, x_mast=0.25, CDA_motor=0.0)
 AP = app.Autopilot(rud_max=app.RUD_MAX_BOAT)
 
 
@@ -29,7 +32,7 @@ def js():
 
 
 def setup(sail, B, h0, tws=10, trim="opt", man=0, p=P, **tk):
-    tk = app.Tacker(**tk)
+    tk = app.Tacker(**{"twa_up": 55.0, "motor": 0.0, **tk})      # mantık testleri motorsuz teknenin açısıyla; motor yardımı ayrı sınanır
     rt = app.tack_start((0, 0), B, h0, tws, trim, man, sail, p, tk)
     if "t_max" not in {k for k, v in asdict(tk).items() if v != getattr(app.Tacker(), k)}:
         tk = replace(tk, t_max=app.tack_time_limit(rt["L"], rt["V_up"]))
@@ -72,10 +75,10 @@ def test_tack_physics_is_unchanged(sail):
     assert np.allclose(c[2:], a[2:], atol=1e-12) and math.isclose(np.hypot(*c[:2]), np.hypot(*a[:2]), rel_tol=1e-12)
 
 
-@pytest.mark.parametrize("sail", SAILS)
-@pytest.mark.parametrize("tws", [3, 5, 10, 18, 25])
+@pytest.mark.parametrize("sail,tws", [("wing", t) for t in (3, 5, 10, 18, 25)] + [("soft", t) for t in (3, 5, 10, 13.6, 15)])
 def test_reaches_upwind_mark_by_tacking(js, sail, tws):
-    """B tam rüzgar üstünde: düz rota imkansız; tekne tramolalarla varır ve koridordan fazla taşmaz."""
+    """B tam rüzgar üstünde: düz rota imkansız; tekne tramolalarla varır ve koridordan fazla taşmaz.
+    Bez yelken 15 kt'a kadar: v2'nin çalışma sınırı 7 m/s (13.6 kt); 16-18 kt'ta tramola güvenilir değil (v2_kontrol.md)."""
     r = jsrun(js, sail, (0, 150), 60, tws)
     assert r["status"] == "reached" and r["n_tack"] >= 3
     assert np.abs(r["rec"]["e"]).max() < app.Tacker().half_width + 12.0
@@ -153,6 +156,66 @@ def test_random_scenarios_all_arrive(js, sail, seed):
         assert r["status"] == "reached", (sail, B, h0, kw)
 
 
+@pytest.mark.xfail(strict=True, reason="Motor YARDIMI OLMADAN, pervane kilitliyken 0.236 m'deki direkle tekne tramoladan sonra ölü açıda kalıyor.")
+@pytest.mark.parametrize("tws", [6, 10, 13.6])
+def test_default_mast_tacks_with_locked_propeller(js, tws):
+    """Bilinen sorun; motor yardımının gerekçesi. Yardımla geçiyor: test_motor_assist_*."""
+    assert jsrun(js, "soft", (0, 150), 60, tws, p=P0, twa_up=60.0)["status"] == "reached"
+
+
+@pytest.mark.parametrize("tws", [10, 13.6])
+def test_default_mast_tacks_with_freewheeling_propeller(js, tws):
+    """Pervane serbest dönerse (CD·A 0.009) aynı direkle, 60° orsa açısıyla tramola oluyor."""
+    assert jsrun(js, "soft", (0, 150), 60, tws, p=replace(P0, CDA_motor=0.009), twa_up=60.0)["status"] == "reached"
+
+
+@pytest.mark.parametrize("tws", [6, 10, 13.6])
+def test_default_mast_tacks_without_motor(js, tws):
+    """Motor sudan çıkarılınca varsayılan direkle (0.236 m) tramola oluyor."""
+    assert jsrun(js, "soft", (0, 150), 60, tws, p=replace(P0, CDA_motor=0.0))["status"] == "reached"
+
+
+ASSIST = {k: getattr(app.Tacker(), k) for k in ("twa_up", "motor")}      # uygulamanın varsayılanı: 70°, 10 N
+
+
+@pytest.mark.parametrize("sail", SAILS)
+@pytest.mark.parametrize("cda", [0.009, 0.020])
+@pytest.mark.parametrize("tws", [4, 6, 10, 13.6])
+def test_motor_assist_reaches_upwind_mark(js, sail, cda, tws):
+    """Varsayılan tekne, tramolada 10 N motor yardımıyla B'ye varır; motor kısa çalışır, bacaklarda kapalıdır."""
+    r = jsrun(js, sail, (0, 150), 70, tws, p=replace(P0, CDA_motor=cda), **ASSIST)
+    mot, mode = r["rec"]["mot"], r["rec"]["mode"]
+    assert r["status"] == "reached" and r["n_tack"] >= 3
+    assert set(np.unique(mot)) == {0.0, ASSIST["motor"]} and np.isin(mode[mot > 0], app.MOTOR_MODES).all()
+    starts = np.flatnonzero((mot[1:] > 0) & (mot[:-1] == 0)).size
+    assert (mot > 0).sum() * 0.25 / starts <= app.Tacker().motor_t + 0.5
+    assert (mot > 0).mean() < 0.25
+
+
+@pytest.mark.parametrize("h0", [0, 25, -30])
+def test_motor_assist_escapes_irons(js, h0):
+    """Kilitli pervaneyle ölü açıda duran tekne motor yardımıyla çıkıp B'ye varır (yardımsız çıkamıyor)."""
+    assert jsrun(js, "soft", (60, 110), h0, p=P0, **ASSIST)["status"] == "reached"
+    assert jsrun(js, "soft", (60, 110), h0, p=P0, **{**ASSIST, "motor": 0.0}, t_max=900.0)["status"] == "time"
+
+
+def test_motor_thrust_is_pure_surge():
+    """Motor itişi yalnız ileri ivmeyi T/(m + m11) kadar artırır; 0 N'da hiçbir şey değişmez."""
+    s = np.array([0.0, 0.0, 70.0, 0.8, 0.05, 0.1])
+    a, b = (app._tack_deriv(s, 0.2, 30.0, 0.0, 10, "soft", P0, T)[0] for T in (0.0, 10.0))
+    assert np.allclose(b - a, [0, 0, 0, 10.0 / (P0.mass + P0.m11), 0, 0], atol=1e-12)
+
+
+def test_js_tack_identical_with_motor(js):
+    """Motor direnci ve motor yardımı Python'da ve tarayıcıda aynı."""
+    kw = dict(half_width=10.0, t_max=60.0, **ASSIST)
+    rt, tk = setup("soft", (0, 40), 70, p=P0, **kw)
+    r, q = app.simulate_tack(rt, tk, AP, 10, "opt", 0, "soft", P0), jsrun(js, "soft", (0, 40), 70, p=P0, **kw)
+    assert max(r["mot"]) == ASSIST["motor"]
+    for k in app.TACK_KEYS:
+        assert np.allclose(q["rec"][k], np.asarray(r[k], float), atol=1e-7), k
+
+
 def test_irons_exit_does_not_hang_near_beam(js):
     """Ölü açıdan çıkarken tekne 90°'ye varmadan (≈89°) dengeye oturabiliyor; orada beklemeden hızlanmaya geçer."""
     r = jsrun(js, "wing", (-66.1218, 84.9302), 330.8719, 17, shift=16.1104, t_shift=2.2042, half_width=30.2038)
@@ -176,6 +239,8 @@ def test_ui_tack_page():
     at.button(key="tk_p2").click().run()
     assert not at.exception and at.number_input(key="tk_h0__w").value == 0.0 and at.number_input(key="tk_by__w").value == 170.0
     assert not at.warning
+    next(b for b in at.button if b.label == "Bez Yelken").click().run()       # varsayılan tekne: bez yelkenle de uyarı yok
+    assert not at.exception and not at.warning and at.number_input(key="tk_mt__w").value == app.Tacker().motor
     at.number_input(key="tk_up__w").set_value(40.0).run()
     assert not at.exception and "ölü açı sınırına" in at.warning[0].value
 
